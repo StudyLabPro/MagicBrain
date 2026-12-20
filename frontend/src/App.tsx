@@ -52,7 +52,7 @@ type SampleResponse = {
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? ''
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -182,17 +182,17 @@ export function App() {
   }
 
   return (
-    <main className="shell">
+    <section className="shell">
       <section className="hero panel">
         <div>
           <p className="eyebrow">MagicBrain Platform</p>
-          <h1>Neural runtime command deck</h1>
+          <h1>Модели и запуск</h1>
           <p className="subhead">
-            Управление моделями, persistent runtime registry и inference playground в одном интерфейсе.
+            Загрузите модель из реестра, получите прогноз следующего токена или продолжите текст.
           </p>
         </div>
         <div className="heroDial">
-          <span>{stats?.loaded_models.length ?? 0}</span>
+          <span>{stats?.loaded_models.length ?? '—'}</span>
           <small>loaded</small>
         </div>
       </section>
@@ -201,8 +201,8 @@ export function App() {
 
       <section className="metrics">
         <Metric title="Storage" value={stats?.storage_path ?? '—'} tone="green" />
-        <Metric title="Registered" value={String(stats?.registered_models.length ?? 0)} tone="amber" />
-        <Metric title="Runtime graph" value={`${Object.keys(stats?.orchestrator.graph ?? {}).length} nodes`} tone="blue" />
+        <Metric title="Registered" value={String(stats?.registered_models.length ?? '—')} tone="amber" />
+        <Metric title="Runtime graph" value={stats ? `${Object.keys(stats.orchestrator.graph).length} nodes` : "—"} tone="blue" />
       </section>
 
       <section className="grid">
@@ -218,7 +218,7 @@ export function App() {
           </div>
 
           <div className="modelList">
-            {models.length === 0 && <div className="empty">Нет моделей в storage. Создайте модель через API.</div>}
+            {stats && models.length === 0 && <div className="empty">В реестре пока нет моделей. Создайте модель через API.</div>}
             {models.map((model) => (
               <article
                 key={model.model_id}
@@ -309,7 +309,7 @@ export function App() {
               <p className="eyebrow">Orchestrator</p>
               <h2>Runtime graph</h2>
             </div>
-            <span className="pulse">{busy ? 'working' : 'online'}</span>
+            <span className="pulse">{busy ? 'working' : error || !stats ? 'unavailable' : 'online'}</span>
           </div>
 
           <div className="graphBox">
@@ -323,7 +323,7 @@ export function App() {
           </div>
         </div>
       </section>
-    </main>
+    </section>
   )
 }
 
