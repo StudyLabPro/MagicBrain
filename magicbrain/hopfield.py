@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import Literal, Optional, TypedDict
 
 import numpy as np
 
@@ -17,13 +17,25 @@ class PrototypeRecall(Recall):
     ambiguous: bool
 
 
-def _prepare(patterns: list[list[int]], observation: list[int]):
+class InteractiveRecall(TypedDict):
+    candidates: list[int]
+    state: list[int]
+    status: Literal["resolved", "ambiguous", "incompatible"]
+    prediction: Optional[int]
+    distance: Optional[int]
+
+
+def _validate_partial(bits: list[int], name: str) -> None:
     if (
-        not isinstance(observation, list)
-        or not observation
-        or any(type(bit) is not int or bit not in (-1, 0, 1) for bit in observation)
+        not isinstance(bits, list)
+        or not bits
+        or any(type(bit) is not int or bit not in (-1, 0, 1) for bit in bits)
     ):
-        raise ValueError("observation must be a nonempty list of -1, 0 or 1")
+        raise ValueError(f"{name} must be a nonempty list of -1, 0 or 1")
+
+
+def _prepare(patterns: list[list[int]], observation: list[int]):
+    _validate_partial(observation, "observation")
     if (
         not isinstance(patterns, list)
         or not patterns
@@ -75,6 +87,57 @@ def recall_robust(patterns: list[list[int]], observation: list[int]) -> Prototyp
         "prediction": prediction,
         "energy": energy,
         "ambiguous": scores.count(best) > 1,
+    }
+
+
+def recall_interactive(
+    patterns: list[list[int]],
+    observed: list[int],
+    *,
+    confirmed: Optional[list[int]] = None,
+) -> InteractiveRecall:
+    """Find every nearest prototype consistent with trusted human answers.
+
+    Zero means unknown in both inputs. Confirmations override observations.
+    Reuse the original observations and accumulated answers on each call;
+    a predicted bit is never itself an observation. If no row fits, retain
+    only the confirmed bits. Otherwise abstain where the best rows differ.
+    """
+    memory, evidence, dot_array = _prepare(patterns, observed)
+    if confirmed is None:
+        confirmed = [0] * len(observed)
+    else:
+        _validate_partial(confirmed, "confirmed")
+        if len(confirmed) != len(observed):
+            raise ValueError("confirmed must have the same length as observed")
+
+    answers = np.asarray(confirmed)
+    trusted = answers != 0
+    evidence[trusted] = 0
+    compatible = np.all(memory[:, trusted] == answers[trusted], axis=1)
+    scores = {
+        i: dot_array(memory[i], evidence) for i in np.flatnonzero(compatible).tolist()
+    }
+    if not scores:
+        return {
+            "candidates": [],
+            "state": confirmed.copy(),
+            "status": "incompatible",
+            "prediction": None,
+            "distance": None,
+        }
+
+    best = max(scores.values())
+    candidates = [i for i, score in scores.items() if score == best]
+    rows = memory[candidates]
+    consensus = np.where(np.all(rows == rows[0], axis=0), rows[0], 0)
+    unique = len(candidates) == 1
+    return {
+        "candidates": candidates,
+        "state": consensus.astype(int).tolist(),
+        "status": "resolved" if unique else "ambiguous",
+        "prediction": candidates[0] if unique else None,
+        "distance": (int(np.count_nonzero(evidence)) - int(best)) // 2,
     }
 
 
