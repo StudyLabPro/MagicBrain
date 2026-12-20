@@ -1,0 +1,83 @@
+"""Discrete associative recall with clamped observations."""
+
+from __future__ import annotations
+
+from typing import TypedDict
+
+import numpy as np
+
+
+class Recall(TypedDict):
+    state: list[int]
+    prediction: int
+    energy: list[float]
+
+
+def recall(patterns: list[list[int]], observation: list[int]) -> Recall:
+    """Complete a partial bipolar pattern by asynchronous Hopfield updates.
+
+    Nonzero observations stay fixed. Only unknown coordinates (zeros) are
+    updated, in order of decreasing initial field magnitude, then index.
+    A zero field selects +1. The trace starts at the partial observation and
+    records each state change. Prediction is the first nearest training row
+    by Hamming distance to the terminal state.
+    """
+    if (
+        not isinstance(observation, list)
+        or not observation
+        or any(type(bit) is not int or bit not in (-1, 0, 1) for bit in observation)
+    ):
+        raise ValueError("observation must be a nonempty list of -1, 0 or 1")
+    if (
+        not isinstance(patterns, list)
+        or not patterns
+        or any(
+            not isinstance(row, list)
+            or len(row) != len(observation)
+            or any(type(bit) is not int or bit not in (-1, 1) for bit in row)
+            for row in patterns
+        )
+    ):
+        raise ValueError("patterns must contain bipolar rows of observation length")
+
+    # Keep the basic MagicBrain import NumPy-only. A missing exact dot product
+    # is an installation error for this API, never a change of arithmetic.
+    try:
+        from balansis import dot_array
+    except ImportError as exc:
+        raise ImportError("recall requires Balansis >= 1.2 with dot_array") from exc
+    from .neurogenesis.energy import EnergyFunction
+
+    memory = np.asarray(patterns, dtype=np.float64)
+    state = np.asarray(observation, dtype=np.float64)
+    weights = memory.T @ memory
+    np.fill_diagonal(weights, 0)
+    energy_fn = EnergyFunction(lambda_sparse=0)
+    energy = [energy_fn.energy(state, weights, np.zeros_like(state))]
+
+    # Resolve the best-supported missing bits before ambiguous ones.
+    order = sorted(
+        np.flatnonzero(state == 0),
+        key=lambda i: -abs(dot_array(weights[i], state)),
+    )
+    while True:
+        changed = False
+        for i in order:
+            field = dot_array(weights[i], state)
+            value = 1 if field >= 0 else -1
+            if state[i] == value:
+                continue
+            # Exact single-coordinate energy delta for symmetric W with W_ii=0.
+            # Zero-field ties can only move towards +1, so no plateau cycles.
+            energy.append(float(energy[-1] - (value - state[i]) * field))
+            state[i] = value
+            changed = True
+        if not changed:
+            break
+
+    distances = np.count_nonzero(memory != state, axis=1)
+    return {
+        "state": state.astype(int).tolist(),
+        "prediction": int(distances.argmin()),
+        "energy": energy,
+    }
