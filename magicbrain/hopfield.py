@@ -1,4 +1,4 @@
-"""Discrete associative recall with clamped observations."""
+"""Discrete associative recall with fixed or noisy observations."""
 
 from __future__ import annotations
 
@@ -13,15 +13,11 @@ class Recall(TypedDict):
     energy: list[float]
 
 
-def recall(patterns: list[list[int]], observation: list[int]) -> Recall:
-    """Complete a partial bipolar pattern by asynchronous Hopfield updates.
+class PrototypeRecall(Recall):
+    ambiguous: bool
 
-    Nonzero observations stay fixed. Only unknown coordinates (zeros) are
-    updated, in order of decreasing initial field magnitude, then index.
-    A zero field selects +1. The trace starts at the partial observation and
-    records each state change. Prediction is the first nearest training row
-    by Hamming distance to the terminal state.
-    """
+
+def _prepare(patterns: list[list[int]], observation: list[int]):
     if (
         not isinstance(observation, list)
         or not observation
@@ -46,10 +42,54 @@ def recall(patterns: list[list[int]], observation: list[int]) -> Recall:
         from balansis import dot_array
     except ImportError as exc:
         raise ImportError("recall requires Balansis >= 1.2 with dot_array") from exc
+    return (
+        np.asarray(patterns, dtype=np.float64),
+        np.asarray(observation, dtype=np.float64),
+        dot_array,
+    )
+
+
+def recall_robust(patterns: list[list[int]], observation: list[int]) -> PrototypeRecall:
+    """Project a noisy partial observation onto the closest stored prototype.
+
+    For bipolar rows, dot(p, x) = visible_count - 2 * visible_mismatches.
+    Thus unobserved bits provide no support. Ties select the first row and
+    are explicitly flagged. The energy is half the squared Euclidean distance
+    to the prototype set, including the initial observation.
+    """
+    memory, state, dot_array = _prepare(patterns, observation)
+    scores = [dot_array(row, state) for row in memory]
+    best = max(scores)
+    prediction = scores.index(best)
+    winner = memory[prediction]
+    delta = state - winner
+    energy = [0.5 * dot_array(delta, delta)]
+
+    # Copying one coordinate from a minimiser keeps it a minimiser.
+    # Missing bits cost 1/2 each, observed disagreements cost 2 each.
+    for i in np.flatnonzero(delta):
+        energy.append(float(energy[-1] - 0.5 * delta[i] ** 2))
+        state[i] = winner[i]
+    return {
+        "state": state.astype(int).tolist(),
+        "prediction": prediction,
+        "energy": energy,
+        "ambiguous": scores.count(best) > 1,
+    }
+
+
+def recall(patterns: list[list[int]], observation: list[int]) -> Recall:
+    """Complete a partial bipolar pattern by asynchronous Hopfield updates.
+
+    Nonzero observations stay fixed. Only unknown coordinates (zeros) are
+    updated, in order of decreasing initial field magnitude, then index.
+    A zero field selects +1. The trace starts at the partial observation and
+    records each state change. Prediction is the first nearest training row
+    by Hamming distance to the terminal state.
+    """
     from .neurogenesis.energy import EnergyFunction
 
-    memory = np.asarray(patterns, dtype=np.float64)
-    state = np.asarray(observation, dtype=np.float64)
+    memory, state, dot_array = _prepare(patterns, observation)
     weights = memory.T @ memory
     np.fill_diagonal(weights, 0)
     energy_fn = EnergyFunction(lambda_sparse=0)

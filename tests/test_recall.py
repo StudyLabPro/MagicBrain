@@ -5,7 +5,41 @@ from itertools import product
 
 import pytest
 
-from magicbrain import recall
+from magicbrain import recall, recall_robust
+
+
+def test_prototype_recall_corrects_visible_errors_without_mutating_observation():
+    patterns = [[1, 1, 1, 1], [-1, -1, -1, -1]]
+    observation = [1, -1, 0, -1]
+    fixed = recall(patterns, observation)
+    assert fixed["state"][0] == 1
+    robust = recall_robust(patterns, observation)
+    assert robust == {
+        "state": [-1, -1, -1, -1],
+        "prediction": 1,
+        "energy": [2.5, 0.5, 0.0],
+        "ambiguous": False,
+    }
+    assert observation == [1, -1, 0, -1]
+    assert json.loads(json.dumps(robust, allow_nan=False)) == robust
+
+
+def test_noisy_recall_depends_only_on_visible_support():
+    patterns = [[1, 1, -1, 1], [-1, 1, 1, 1], [-1, 1, 1, -1]]
+    for bits in product((-1, 0, 1), repeat=4):
+        result = recall_robust(patterns, list(bits))
+        errors = [
+            sum(bit != 0 and bit != ref for bit, ref in zip(bits, row))
+            for row in patterns
+        ]
+        best = min(errors)
+        assert result["ambiguous"] is (errors.count(best) > 1)
+        assert result["prediction"] == errors.index(best)
+        assert result["state"] == patterns[errors.index(best)]
+        trace = result["energy"]
+        assert trace[0] == 2 * best + 0.5 * bits.count(0)
+        assert trace[-1] == 0.0
+        assert all(a > b for a, b in zip(trace, trace[1:]))
 
 
 def test_an_additional_visible_bit_disambiguates_two_memories():
@@ -92,3 +126,5 @@ def test_all_four_bit_observations_reach_a_clamped_fixed_point():
 def test_reject_malformed_inputs(patterns, observation):
     with pytest.raises(ValueError):
         recall(patterns, observation)
+    with pytest.raises(ValueError):
+        recall_robust(patterns, observation)
