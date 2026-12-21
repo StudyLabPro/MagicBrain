@@ -248,3 +248,55 @@ def test_bad_inputs_and_unavailable_backends():
     for backend in {"asm", "c"} - set(BACKENDS):
         with pytest.raises(RuntimeError):
             active.step([1], backend=backend)
+
+
+def test_native_screen_boundaries_and_bad_counts():
+    # At k=4 an upper exponent of 4 qualifies, but 3 does not.
+    native = hopfield._votes
+    if native is not None:
+        errors = [0, 0, 0]
+        tags = bytes([0, 1, 2])
+        pairs = [(0, 0), (0, 4), (0, 3)]
+        assert native.plan(errors, pairs, tags, 0, 4, True) is None
+        pairs[2] = (0, 4)
+        assert native.plan(errors, pairs, tags, 0, 4, True) == (1, 2)
+        assert native.plan(errors, pairs, tags, 0, 4, False) == ()
+        assert native.plan(errors, pairs, bytes([0, 1, 1]), 0, 4, True) is None
+        for bad in (
+            [],
+            [(0, 0)],
+            [(1, 0)] * 3,
+            [(-1, 0)] * 3,
+            [(2, 3)] * 3,
+            [(1, 2, 3)] * 3,
+            [(1, False)] * 3,
+            [None] * 3,
+        ):
+            with pytest.raises(ValueError):
+                native.plan(errors, bad, tags, 0, 4, True)
+        for anchor, threshold in ((-1, 3), (3, 3), (0, -1)):
+            with pytest.raises(ValueError):
+                native.plan(errors, pairs, tags, anchor, threshold, True)
+        with pytest.raises(OverflowError):
+            native.plan(errors, [(0, 10**100)] * 3, tags, 0, 0, True)
+
+
+@pytest.mark.parametrize("classes", [2, 5, 256, 257])
+def test_rank_and_absence_of_false_abstention_across_native_group_limit(classes):
+    from random import Random
+
+    rng = Random(587 + classes)
+    patterns, labels = [], []
+    for label in range(classes):
+        for _ in range(1 + label % 3):
+            patterns.append(rng.choices((-1, 1), k=65))
+            labels.append(2**80 + 1024 * label)
+    bank = ActiveClassBank(patterns, labels)
+    for n in (0, 1, 25, 35, 55, 63, 64, 65):
+        cue = patterns[rng.randrange(len(patterns))][:n] + [0] * (65 - n)
+        for policy in ("fixed", "adaptive"):
+            reference = bank.step(cue, backend="python", policy=policy)
+            for backend in BACKENDS:
+                assert bank.step(cue, backend=backend, policy=policy) == dict(
+                    reference, backend=backend
+                )

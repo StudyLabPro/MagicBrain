@@ -238,7 +238,95 @@ static PyObject *decide(PyObject *self, PyObject *args) {
     return vote(self, args, 1);
 }
 
+/* Query planning over the counts returned by evaluate. If no shortcut is
+   justified, Python performs the exact arbitrary-precision mean comparisons.
+   No path from this routine can directly certify a class. */
+static PyObject *plan(PyObject *self, PyObject *args) {
+    (void)self;
+    PyObject *errors, *counts, *groups;
+    Py_ssize_t anchor, threshold;
+    int adaptive;
+    if (!PyArg_ParseTuple(args, "O!O!Snnp:plan", &PyList_Type, &errors,
+                          &PyList_Type, &counts, &groups, &anchor,
+                          &threshold, &adaptive))
+        return NULL;
+    const Py_ssize_t rows = PyList_GET_SIZE(errors);
+    if (anchor < 0 || anchor >= rows || threshold < 0 ||
+        PyList_GET_SIZE(counts) != rows || PyBytes_GET_SIZE(groups) != rows)
+        goto invalid;
+    PyObject *minimum = PyList_GET_ITEM(errors, anchor);
+    if (!PyLong_CheckExact(minimum))
+        goto invalid;
+    const Py_ssize_t best = PyLong_AsSsize_t(minimum);
+    if (best < 0)
+        goto invalid;
+    const unsigned char *classes = (const unsigned char *)PyBytes_AS_STRING(groups);
+    Py_ssize_t scores[16], indices[16];
+    int used = 0, first = -1, blocked = 0;
+    for (Py_ssize_t r = 0; r < rows; ++r) {
+        PyObject *pair = PyList_GET_ITEM(counts, r);
+        PyObject *err = PyList_GET_ITEM(errors, r);
+        if (!PyTuple_CheckExact(pair) || PyTuple_GET_SIZE(pair) != 2 ||
+            !PyLong_CheckExact(PyTuple_GET_ITEM(pair, 0)) ||
+            !PyLong_CheckExact(PyTuple_GET_ITEM(pair, 1)) || !PyLong_CheckExact(err))
+            goto invalid;
+        const Py_ssize_t s = PyLong_AsSsize_t(PyTuple_GET_ITEM(pair, 0));
+        const Py_ssize_t h = PyLong_AsSsize_t(PyTuple_GET_ITEM(pair, 1));
+        const Py_ssize_t cost = PyLong_AsSsize_t(err);
+        if (s < 0 || h < s || cost < best || cost - best > s)
+            goto invalid;
+        const Py_ssize_t t = s - (cost - best);
+        if (t > h - s)
+            goto invalid;
+
+        /* h-2s fits even at PY_SSIZE_T_MAX. With threshold=ceil(log2
+           largest group size)), two distinct witness groups preclude both
+           interval tests. See ScreenBounds.lean. */
+        const Py_ssize_t score = (h - s) - s;
+        if (score >= threshold) {
+            if (first < 0)
+                first = classes[r];
+            else if (first != classes[r])
+                blocked = 1;
+        }
+        /* For budget zero, keep the strongest 16 rivals with unread
+           differences. Insertion in row order preserves all tie breaks. */
+        if (!adaptive || classes[r] == classes[anchor] || t == h - s)
+            continue;
+        if (used == 16 && score <= scores[15])
+            continue;
+        int j = used < 16 ? used++ : 15;
+        while (j > 0 && scores[j-1] < score) {
+            scores[j] = scores[j-1];
+            indices[j] = indices[j-1];
+            --j;
+        }
+        scores[j] = score;
+        indices[j] = r;
+    }
+    if (!blocked)
+        Py_RETURN_NONE;
+    PyObject *result = PyTuple_New(used);
+    if (!result)
+        return NULL;
+    for (int j = 0; j < used; ++j) {
+        PyObject *value = PyLong_FromSsize_t(indices[j]);
+        if (!value) {
+            Py_DECREF(result);
+            return NULL;
+        }
+        PyTuple_SET_ITEM(result, j, value);
+    }
+    return result;
+
+invalid:
+    if (!PyErr_Occurred())
+        PyErr_SetString(PyExc_ValueError, "invalid active class counters");
+    return NULL;
+}
+
 static PyMethodDef methods[] = {
+    {"plan", plan, METH_VARARGS, "Screen unresolved class votes and rank rivals."},
     {"asm_available", asm_available, METH_NOARGS, "Assembly compiled and POPCNT available."},
     {"pack", pack, METH_O, "Validate a list and pack positive and visible masks."},
     {"decide", decide, METH_VARARGS, "Return a certified index or None."},

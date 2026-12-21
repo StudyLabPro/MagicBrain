@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Literal, TypedDict
 
@@ -13,6 +14,7 @@ from .hopfield import (
     _strict_class,
     _validate_labels,
     _vote_counts,
+    _votes,
 )
 
 
@@ -61,11 +63,13 @@ class ActiveClassBank:
     An unresolved step never returns a guess.
     """
 
-    __slots__ = ("_bank", "_labels", "_words", "_order")
+    __slots__ = ("_bank", "_labels", "_words", "_order", "_groups", "_threshold")
     _bank: PrototypeBank
     _labels: tuple[int, ...]
     _words: tuple[int, ...]
     _order: tuple[int, ...]
+    _groups: bytes | None
+    _threshold: int
 
     def __init__(self, patterns: list[list[int]], labels: list[int]):
         bank = PrototypeBank(patterns)
@@ -80,6 +84,13 @@ class ActiveClassBank:
             positives = column.count(1)
             split.append(positives * (len(rows) - positives))
         order = sorted(range(bank.width), key=split.__getitem__, reverse=True)
+        sizes = Counter(labels)
+        # One byte per group for the native shortcut. Arbitrary-sized label
+        # values are preserved. Larger vocabularies use exact comparisons.
+        ids = {label: i for i, label in enumerate(sizes)}
+        groups = bytes(ids[k] for k in labels) if len(ids) <= 256 else None
+        object.__setattr__(self, "_groups", groups)
+        object.__setattr__(self, "_threshold", (max(sizes.values()) - 1).bit_length())
         object.__setattr__(self, "_bank", bank)
         object.__setattr__(self, "_labels", tuple(labels))
         object.__setattr__(self, "_words", rows)
@@ -94,10 +105,9 @@ class ActiveClassBank:
         errors: list[int],
         pairs: list[tuple[int, int]],
         budget: int,
-    ) -> tuple[int | None, int]:
+        best: int,
+    ) -> int | None:
         """Scale every class sum by the same completed anchor factor."""
-        best = min(errors)
-        anchor = errors.index(best)
         width = self.width
         bounds: dict[int, tuple[int, int, int]] = {}
         for label, cost, (s, h) in zip(self._labels, errors, pairs):
@@ -112,7 +122,7 @@ class ActiveClassBank:
                 high + (1 << (width + h - 2 * s)),
                 count + 1,
             )
-        return _strict_class(bounds), anchor
+        return _strict_class(bounds)
 
     def _adaptive_mask(
         self, anchor: int, pairs: list[tuple[int, int]], budget: int, free: int
@@ -153,11 +163,29 @@ class ActiveClassBank:
         prediction = None
         anchor = 0
         certificate = None
+        plan = None
         if policy != "baseline":
-            prediction, anchor = self._relative(errors, pairs, error_budget)
-            if prediction is not None:
-                certificate = "relative"
-        if prediction is None:
+            best = min(errors)
+            anchor = errors.index(best)
+            if (
+                free
+                and not error_budget
+                and selected != "python"
+                and self._groups is not None
+            ):
+                plan = _votes.plan(
+                    errors,
+                    pairs,
+                    self._groups,
+                    anchor,
+                    self._threshold,
+                    policy == "adaptive",
+                )
+            if plan is None:
+                prediction = self._relative(errors, pairs, error_budget, best)
+                if prediction is not None:
+                    certificate = "relative"
+        if plan is None and prediction is None:
             prediction = _absolute_class(
                 errors, self._labels, self.width, _popcount(free), error_budget
             )
@@ -170,7 +198,11 @@ class ActiveClassBank:
             status = "abstained"
         else:
             if policy == "adaptive":
-                free = self._adaptive_mask(anchor, pairs, error_budget, free)
+                if plan is None:
+                    free = self._adaptive_mask(anchor, pairs, error_budget, free)
+                else:
+                    row = self._words[anchor]
+                    free = _max_columns([row ^ self._words[i] for i in plan], free)
             index = next(i for i in self._order if free & (1 << i))
             status = "query"
         return {
