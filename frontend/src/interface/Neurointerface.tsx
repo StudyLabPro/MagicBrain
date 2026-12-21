@@ -9,6 +9,8 @@ const en=new URLSearchParams(location.search).get('lang')==='en'
 const t=(ru:string,english:string)=>en?english:ru
 const labels=content(t)
 const title='Machine Artificial General Intelligence Core Neurointerface'
+const portalName=t('Новая Реальность','New Reality')
+const localNumber=(value:string)=>en?value:value.replace('.',',')
 const fullName=t('Нейронный интерфейс ядра искусственного общего интеллекта',title)
 const getMode=()=>modes.find(mode=>location.hash==='#'+mode)??'pulse'
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -17,7 +19,7 @@ const angle=.42
 function Pixels({bits,edit}:{bits:number[],edit?:(i:number)=>void}) {
   return <div className="bits">
     {bits.map((b,i)=>{
-      const name=(Math.floor(i/5)+1)+', '+(i%5+1)+' — '+(b>0?t('есть','on'):b<0?t('нет','off'):t('не знаю','unknown'))
+      const name=t('Строка ','Row ')+(Math.floor(i/5)+1)+t(', столбец ',', column ')+(i%5+1)+' — '+(b>0?t('есть','on'):b<0?t('нет','off'):t('не знаю','unknown'))
       return edit?<button key={i} type="button" data-bit={b} aria-label={name} onClick={()=>edit(i)}/>:<span key={i} role="img" data-bit={b} aria-label={name}/>
     })}
   </div>
@@ -48,8 +50,8 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
     cursor.current?.setAttribute('x2',x)
     if(ticker.current)ticker.current.textContent=String(tick+1).padStart(3,'0')
     if(scrub.current)scrub.current.valueAsNumber=tick+1
-    if(input.current)input.current.textContent=data.current.a[tick].toFixed(2)
-    if(output.current)output.current.textContent=data.current.b[tick].toFixed(2)
+    if(input.current)input.current.textContent=localNumber(data.current.a[tick].toFixed(2))
+    if(output.current)output.current.textContent=localNumber(data.current.b[tick].toFixed(2))
   }
   const control=useRef<Controls>({angle,tilt:.027,zoom:1,playing,index:22,activity:result.activity,layer})
   const view=useRef<ReturnType<typeof mount>>(null)
@@ -100,7 +102,7 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
   const back=runtime?'https://science.xteam.pro':''
   return <main className="magic">
     <header className="heads">
-      <a className="brand" href={back+(en?'/en/magicbrain/':'/magicbrain/')} title="Magic Science">
+      <a className="brand" href={back+(en?'/en/magicbrain/':'/magicbrain/')} title={portalName}>
         <Mark/><span>MAGIC<small>Neurointerface</small></span>
       </a>
       <div className="heading">
@@ -111,12 +113,12 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
         {runtime&&<button onClick={()=>show('runtime')}>API</button>}
         <button aria-label={t('О модели','About this model')} title={t('О модели','About this model')} onClick={()=>show('info')}><Glyph name="info"/></button>
         <a className="language" href={(en?'?lang=ru':'?lang=en')+'#'+mode} lang={en?'ru':'en'}>{en?'RU':'EN'}</a>
-        <a className="portal" href={back+(en?'/en/magicbrain/':'/magicbrain/')} aria-label="Magic Science"><Glyph name="back"/><span>Magic Science</span></a>
+        <a className="portal" href={back+(en?'/en/magicbrain/':'/magicbrain/')} aria-label={portalName}><Glyph name="back"/><span>{portalName}</span></a>
       </nav>
     </header>
     <section className="experiment" aria-label="MagicBrain">
       <section className="stage">
-        <canvas ref={model} aria-label={t('Трёхмерная схема мозга, перетащите или используйте стрелки для поворота','Three-dimensional brain diagram, drag or use arrow keys to rotate')} tabIndex={0} />
+        <canvas ref={model} aria-label={t('Модель мозга. Поверни её мышью, пальцем или стрелками на клавиатуре.','3D brain model. Drag or use the arrow keys to rotate.')} tabIndex={0} />
         <div className="mode-tag"><i/>{t('Вычислительная модель','Computational model')}</div>
         {failed?<p className="fallback">{t('Для объёмной проекции нужен WebGL 2. Расчёты и графики доступны ниже.','The 3D projection requires WebGL 2. Calculations and plots remain available.')}</p>:<>
         <div className="orbit">
@@ -129,7 +131,7 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
         </div></>}
       </section>
       <nav className="channels" aria-label={t('Режимы','Modes')}>
-        <h2>{t('Функции','Functions')} <span>06</span></h2>
+        <h2>{t('Опыты','Experiments')} <span>06</span></h2>
         {modes.map((id,i)=><a key={id} href={'#'+id} aria-current={mode===id?'page':undefined}>
           <Glyph name={id}/><span>{labels[id].title}</span><small>0{i+1}</small>
         </a>)}
@@ -142,7 +144,7 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
           <div className="memory"><div>{t('Ввод','Input')}<Pixels bits={bits} edit={i=>write(bits.map((b,j)=>i!==j?b:b===0?1:b===1?-1:0))}/></div>
             <div>{t('Результат','Result')}<Pixels bits={result.image}/></div>
           </div>
-          <div className="verdict" aria-live="polite">{result.count===1?t('Найден один образец','Single match'):result.count?t('Нужна ещё одна подсказка','More evidence needed'):t('Ответы несовместимы с образцами','No pattern matches')}</div>
+          <div className="verdict" aria-live="polite">{result.count===1?t('Подходит один рисунок','One pattern fits'):result.count?t('Подходят несколько рисунков','Several patterns fit'):t('Подсказки несовместимы с образцами','No pattern fits these clues')}</div>
         </>:config.controls.map((name,i)=><label className="control" key={i}>
           <span>{name}</span><output>{values[i]}%</output>
           <input type="range" min="0" max="100" value={values[i]} aria-label={name} onChange={e=>{
@@ -151,7 +153,7 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
             configure({...parameters,[mode]:next})
           }}/>
         </label>)}
-        <div className="metrics" aria-live="polite">{result.metrics.map(([name,amount])=><span key={name}><b>{amount}</b>{name}</span>)}</div>
+        <div className="metrics" aria-live="polite">{result.metrics.map(([name,amount])=><span key={name}><b>{localNumber(amount)}</b>{name}</span>)}</div>
         <button className="explain" onClick={()=>show('info')}>{t('Как это работает','How this works')} <Glyph name="next"/></button>
       </section>
     </section>
@@ -189,11 +191,17 @@ export function Neurointerface({runtime}:{runtime?:ReactNode}) {
         <button aria-label={t('Закрыть','Close')} onClick={()=>dialog.current?.close()}><Glyph name="close"/></button>
       </div>
       {panel==='runtime'?runtime:<article>
-        <h3>{title}</h3>
+        <h3 lang="en">{title}</h3>
         <p>{config.method}</p>
-        <p>{t('Каждая линия на графике содержит 120 расчётных значений в условных единицах. Ползунки показывают долю диапазона каждого параметра. В режиме импульса графики показывают стимул и выход цепочки. В остальных режимах модуль второго сигнала подаётся на вход той же цепочки для визуализации.','Each trace contains 120 calculated samples in arbitrary units. The controls show percentages of the parameter ranges. Impulse plots the input and output of a relay network. Other modes feed the magnitude of the second trace into the same relay for visualisation.')}</p>
-        <p>{t('Перетаскивайте мозг для поворота. Выберите слой для просмотра контактов или проводящих путей. Проведите по графику, чтобы остановиться на любом такте и сравнить значения.','Drag to rotate. Select a view to see contacts or pathways. Scrub the plot to pause and compare values at the same step.')}</p>
-        <p>{t('Форма мозга и имплант — художественная схема. Свет на контактах отражает активность шести групп модели. Это проект возможного интерфейса. Биологические сигналы не считываются.','The brain and implant are an artistic schematic. Contact glow follows the six simulated groups. This is an interface concept. No biological signals are read.')}</p>
+        <p>{t('Проведи по графику, чтобы остановиться на одном из 120 тактов. Голубая линия показывает вход или образец, оранжевая — отклик. Значения даны в условных единицах. Проценты на ползунках показывают долю диапазона настройки.',
+          'Drag along the chart to pause at any of the 120 steps. Blue shows the input or reference and orange shows the response. Values use arbitrary units. Each slider shows a percentage of its range.')}</p>
+        <p>{mode==='pulse'
+          ?t('В этом опыте оранжевая линия показывает долю ячеек, которые сработали в шестой группе на каждом такте.',
+            'Here the orange trace shows the fraction of cells in the sixth group that fired at each step.')
+          :t('Чтобы показать отклик в 3D, мы передаём модуль оранжевого сигнала на вход сети из опыта «Импульс».',
+            'To show the response in 3D, we feed the absolute value of the orange trace into the network from Impulse.')}</p>
+        <p>{t('Поверни модель и выбери слой, чтобы рассмотреть связи и контакты импланта. Свечение отражает активность шести групп в модели. Форма мозга и импланта условна. Интерфейс не считывает биологические сигналы.',
+          'Rotate the model and choose a layer to explore the connections and implant contacts. Their glow follows the activity of six simulated groups. The brain and implant are schematic. The interface reads no biological signals.')}</p>
         {!runtime&&<a href="./NOTICES.txt">{t('Лицензии компонентов','Component licences')}</a>}
       </article>}
     </dialog>

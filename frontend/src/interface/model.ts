@@ -69,7 +69,7 @@ export function simulate(mode:Mode,settings:[number,number],bits:number[],t:Tran
       frames=spikes(a,.35+1.55*y)
       b=frames.map(pool=>pool[groups-1])
       const first=b.findIndex(n=>n>0)
-      metrics=[[t('Спайки','Spikes'),String(frames.flat().reduce((s,n)=>s+n*perGroup,0))],
+      metrics=[[t('Импульсы','Spikes'),String(frames.flat().reduce((s,n)=>s+n*perGroup,0))],
         [t('Первый выход','First output'),first<0?'—':String(first+1)]]
       labels=[t('Стимул','Stimulus'),t('Доля активных клеток','Firing fraction')]
       break
@@ -85,8 +85,8 @@ export function simulate(mode:Mode,settings:[number,number],bits:number[],t:Tran
     case 'memory': {
       a=range(i=>bits[Math.floor(i*25/size)])
       b=range(i=>image[Math.floor(i*25/size)])
-      metrics=[[t('Образцы','Matches'),String(count)],[t('Определено','Known'),image.filter(Boolean).length+'/25']]
-      labels=[t('Подсказка','Cue'),t('Общий образ','Consensus')]
+      metrics=[[t('Совпадения','Matches'),String(count)],[t('Известно клеток','Known cells'),image.filter(Boolean).length+'/25']]
+      labels=[t('Подсказка','Cue'),t('Результат','Result')]
       break
     }
     case 'forecast': {
@@ -125,7 +125,7 @@ export function simulate(mode:Mode,settings:[number,number],bits:number[],t:Tran
         weight+=x*(a[i]-out)*v
         return out
       })
-      metrics=[[t('Вес связи','Final weight'),value(weight)],[t('Ошибка','Mean error'),value(l1(a,b))]]
+      metrics=[[t('Итоговый вес','Final weight'),value(weight)],[t('Ошибка','Mean error'),value(l1(a,b))]]
       labels=[t('Образец','Reference'),t('Отклик','Response')]
       break
     }
