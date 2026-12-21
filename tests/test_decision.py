@@ -190,3 +190,24 @@ def test_native_masks_and_validation():
             native.decide(bytes(8), bytes(8), bytes(8), False, -1)
         with pytest.raises(TypeError):
             native.decide([], bytes(8), bytes(8), False, 0)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_multiple_blocks_do_not_drop_the_last_rival_or_partial_tail(backend):
+    for width in (513, 1024, 1025, 1279, 1536, 4097):
+        leader = [1] * width
+        opposite = [-1] * width
+        near = leader.copy()
+        near[-1] = -1
+        bank = PrototypeBank([leader, opposite, near])
+        for bit, expected in ((0, None), (1, 0), (-1, 2)):
+            cue = leader[:-1] + [bit]
+            check_decision(bank, cue, PackedObservation(cue), 0, backend, expected)
+        bank = PrototypeBank([leader, opposite])
+        for boundary in (width // 2, width // 2 + 1, width // 2 + 2):
+            for budget in (0, 1):
+                cue = [1] * boundary + [0] * (width - boundary)
+                expected = 0 if boundary > width // 2 + budget else None
+                check_decision(
+                    bank, cue, PackedObservation(cue), budget, backend, expected
+                )

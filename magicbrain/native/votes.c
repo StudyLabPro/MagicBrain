@@ -145,13 +145,18 @@ static PyObject *vote(PyObject *self, PyObject *args, int decision_only) {
             goto fail;
     }
 
+    /* Amortize bound checks over a cache-line-sized group of words.
+       Short rows and full reports take a single uninterrupted pass. */
+    const Py_ssize_t block = decision_only && stride > 64 ? 64 : stride;
     Py_ssize_t best = PY_SSIZE_T_MAX, winner = 0;
     int tied = 0;
     for (Py_ssize_t r = 0; r < rows; ++r) {
         const unsigned char *row = p + r * stride;
         Py_ssize_t cost = 0;
-        for (Py_ssize_t k = 0; k < stride; k += 8) {
-            cost += count64((load64(x+k) ^ load64(row+k)) & load64(mask+k));
+        for (Py_ssize_t start = 0; start < stride; start += block) {
+            const Py_ssize_t end = start + block < stride ? start + block : stride;
+            for (Py_ssize_t k = start; k < end; k += 8)
+                cost += count64((load64(x+k) ^ load64(row+k)) & load64(mask+k));
             if (decision_only && cost > best)
                 break;
         }
@@ -178,25 +183,28 @@ static PyObject *vote(PyObject *self, PyObject *args, int decision_only) {
         const unsigned char *row = p + r * stride;
         Py_ssize_t support = 0, distance = 0;
         if (row != leader) {
-            for (Py_ssize_t k = 0; k < stride; k += 8) {
-                const uint64_t a = load64(leader+k), d = a ^ load64(row+k);
-                const uint64_t v = load64(x+k), m = load64(mask+k);
-                const uint32_t h = count64(d);
-                distance += h;
+            for (Py_ssize_t start = 0; start < stride; start += block) {
+                const Py_ssize_t end = start + block < stride ? start + block : stride;
+                for (Py_ssize_t k = start; k < end; k += 8) {
+                    const uint64_t a = load64(leader+k), d = a ^ load64(row+k);
+                    const uint64_t v = load64(x+k), m = load64(mask+k);
+                    const uint32_t h = count64(d);
+                    distance += h;
 #if defined(NR_VOTE_ASM) && NR_VOTE_ASM
-                if (use_asm) {
-                    /* Undo the local threshold before applying the global one. */
-                    const int32_t half = (int32_t)(h / 2);
-                    support += nr_vote_surplus64(v, a, m, d, (uint32_t)half) + half;
-                } else
+                    if (use_asm) {
+                        /* Undo the local threshold before applying the global one. */
+                        const int32_t half = (int32_t)(h / 2);
+                        support += nr_vote_surplus64(v, a, m, d, (uint32_t)half) + half;
+                    } else
 #endif
-                {
-                    support += count64(~(v ^ a) & m & d);
+                    {
+                        support += count64(~(v ^ a) & m & d);
+                    }
                 }
                 if (decision_only) {
                     /* Each unread bit changes the gap by at most one. Both
                        bounds fit in [-stride*8, stride*8], including padding. */
-                    const Py_ssize_t rest = (stride - k - 8) * 8;
+                    const Py_ssize_t rest = (stride - end) * 8;
                     const Py_ssize_t gap = support - (distance - support);
                     if (gap + rest <= 2 * budget)
                         Py_RETURN_NONE;

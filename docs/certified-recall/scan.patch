@@ -1,20 +1,9 @@
 --- a/magicbrain/native/votes.c
 +++ b/magicbrain/native/votes.c
-@@ -152,8 +152,6 @@
-         Py_ssize_t cost = 0;
-         for (Py_ssize_t k = 0; k < stride; k += 8) {
-             cost += count64((load64(x+k) ^ load64(row+k)) & load64(mask+k));
--            if (decision_only && cost > best)
--                break;
-         }
-         if (cost < best) {
-             best = cost;
-@@ -193,7 +191,7 @@
-                 {
-                     support += count64(~(v ^ a) & m & d);
-                 }
--                if (decision_only) {
-+                if (decision_only && k + 8 == stride) {
-                     /* Each unread bit changes the gap by at most one. Both
-                        bounds fit in [-stride*8, stride*8], including padding. */
-                     const Py_ssize_t rest = (stride - k - 8) * 8;
+@@ -148,5 +148,5 @@
+     /* Amortize bound checks over a cache-line-sized group of words.
+        Short rows and full reports take a single uninterrupted pass. */
+-    const Py_ssize_t block = decision_only && stride > 64 ? 64 : stride;
++    const Py_ssize_t block = stride;
+     Py_ssize_t best = PY_SSIZE_T_MAX, winner = 0;
+     int tied = 0;
