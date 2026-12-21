@@ -116,6 +116,55 @@ def _pack_observation(observed: list[int]) -> tuple[bytes, bytes]:
     return bytes(x), bytes(known)
 
 
+def _checked_masks(observed: list[int], native: bool) -> tuple[bytes, bytes]:
+    if native and type(observed) is list:
+        return _votes.pack(observed)
+    _validate_partial(observed, "observed")
+    return _pack_observation(observed)
+
+
+@dataclass(frozen=True, init=False, repr=False)
+class PackedObservation:
+    """Immutable evidence, reusable with any bank of the same width."""
+
+    __slots__ = ("width", "_positive", "_known")
+    width: int
+    _positive: bytes
+    _known: bytes
+
+    def __init__(self, observed: list[int]):
+        positive, known = _checked_masks(observed, _votes is not None)
+        object.__setattr__(self, "width", len(observed))
+        object.__setattr__(self, "_positive", positive)
+        object.__setattr__(self, "_known", known)
+
+    def updated(self, index: int, value: int) -> PackedObservation:
+        """Replace one coordinate, copying only the masks that change."""
+        if type(index) is not int or not 0 <= index < self.width:
+            raise ValueError("index must be an integer within the observation")
+        if type(value) is not int or value not in (-1, 0, 1):
+            raise ValueError("value must be -1, 0 or 1")
+        offset, shift = divmod(index, 8)
+        bit = 1 << shift
+
+        def replace(mask: bytes, enabled: bool) -> bytes:
+            if bool(mask[offset] & bit) == enabled:
+                return mask
+            copy = bytearray(mask)
+            copy[offset] ^= bit
+            return bytes(copy)
+
+        positive = replace(self._positive, value == 1)
+        known = replace(self._known, value != 0)
+        if positive is self._positive and known is self._known:
+            return self
+        result = object.__new__(PackedObservation)
+        object.__setattr__(result, "width", self.width)
+        object.__setattr__(result, "_positive", positive)
+        object.__setattr__(result, "_known", known)
+        return result
+
+
 def _popcount(x: int) -> int:
     # Python 3.9 lacks int.bit_count.
     return x.bit_count() if hasattr(int, "bit_count") else bin(x).count("1")
@@ -152,19 +201,52 @@ class PrototypeBank:
         object.__setattr__(self, "width", _validate_patterns(patterns))
         object.__setattr__(self, "_packed", b"".join(map(_pack_positive, patterns)))
 
-    def certify(
-        self, observed: list[int], *, error_budget: int = 0, backend: str = "auto"
-    ) -> CertifiedRecall:
-        """Apply certify_recall to a new observation, retaining no query state."""
-        _validate_partial(observed, "observed")
-        if len(observed) != self.width:
-            raise ValueError("observed length must match the bank width")
+    def _query(
+        self, observed: list[int] | PackedObservation, error_budget: int, backend: str
+    ) -> tuple[bytes, bytes, str]:
         if type(error_budget) is not int or error_budget < 0:
             raise ValueError("error_budget must be a nonnegative integer")
         selected = _vote_backend(backend)
-        errors, counts = _vote_counts(
-            self._packed, *_pack_observation(observed), selected
-        )
+        if isinstance(observed, PackedObservation):
+            if observed.width != self.width:
+                raise ValueError("observed length must match the bank width")
+            return observed._positive, observed._known, selected
+        if isinstance(observed, list) and len(observed) != self.width:
+            raise ValueError("observed length must match the bank width")
+        x, known = _checked_masks(observed, selected != "python")
+        return x, known, selected
+
+    def decide(
+        self,
+        observed: list[int] | PackedObservation,
+        *,
+        error_budget: int = 0,
+        backend: str = "auto",
+    ) -> int | None:
+        """Return exactly certify(...)["prediction"], without diagnostics."""
+        x, known, selected = self._query(observed, error_budget, backend)
+        if selected != "python":
+            # No completion can flip more than width signs, even for huge ints.
+            return _votes.decide(
+                self._packed, x, known, selected == "asm", min(error_budget, self.width)
+            )
+        errors, counts = _vote_counts(self._packed, x, known, selected)
+        leader = errors.index(min(errors))
+        for rival, (support, distance) in enumerate(counts):
+            if rival != leader and support <= distance // 2 + error_budget:
+                return None
+        return leader
+
+    def certify(
+        self,
+        observed: list[int] | PackedObservation,
+        *,
+        error_budget: int = 0,
+        backend: str = "auto",
+    ) -> CertifiedRecall:
+        """Apply certify_recall to a new observation, retaining no query state."""
+        x, known, selected = self._query(observed, error_budget, backend)
+        errors, counts = _vote_counts(self._packed, x, known, selected)
         best = min(errors)
         candidates = [i for i, cost in enumerate(errors) if cost == best]
         leader = candidates[0]

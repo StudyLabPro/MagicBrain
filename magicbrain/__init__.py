@@ -1,6 +1,7 @@
 from .brain import TextBrain
 from .genome import decode_genome
 from .hopfield import (
+    PackedObservation,
     PrototypeBank,
     certify_recall,
     recall,
@@ -11,6 +12,7 @@ from .io import load_model, save_model
 from .sampling import sample
 
 __all__ = [
+    "PackedObservation",
     "PrototypeBank",
     "TextBrain",
     "certify_recall",
