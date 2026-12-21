@@ -1,3 +1,4 @@
+from .active import ActiveClassBank
 from .brain import TextBrain
 from .genome import decode_genome
 from .hopfield import (
@@ -12,6 +13,7 @@ from .io import load_model, save_model
 from .sampling import sample
 
 __all__ = [
+    "ActiveClassBank",
     "PackedObservation",
     "PrototypeBank",
     "TextBrain",
