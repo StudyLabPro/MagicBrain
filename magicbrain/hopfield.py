@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from importlib import import_module
 from typing import Literal, TypedDict
 
@@ -35,19 +36,20 @@ def _validate_partial(bits: list[int], name: str) -> None:
         raise ValueError(f"{name} must be a nonempty list of -1, 0 or 1")
 
 
-def _validate_bank(patterns: list[list[int]], observation: list[int]) -> None:
-    _validate_partial(observation, "observation")
+def _validate_patterns(patterns: list[list[int]]) -> int:
     if (
         not isinstance(patterns, list)
         or not patterns
         or any(
             not isinstance(row, list)
-            or len(row) != len(observation)
+            or not row
+            or len(row) != len(patterns[0])
             or any(type(bit) is not int or bit not in (-1, 1) for bit in row)
             for row in patterns
         )
     ):
-        raise ValueError("patterns must contain bipolar rows of observation length")
+        raise ValueError("patterns must contain nonempty bipolar rows of equal length")
+    return len(patterns[0])
 
 
 class RivalMargin(TypedDict):
@@ -92,23 +94,26 @@ def _vote_backend(requested: str) -> str:
     return "c"
 
 
-def _pack_votes(patterns: list[list[int]], observed: list[int]):
+def _pack_positive(bits: list[int]) -> bytearray:
     # Coordinate zero is the low bit of the first word. Every row has zero
     # padding, so padding never contributes to a difference or observation.
-    stride = ((len(observed) + 63) // 64) * 8
+    row = bytearray(((len(bits) + 63) // 64) * 8)
+    for i, bit in enumerate(bits):
+        if bit == 1:
+            row[i // 8] |= 1 << (i % 8)
+    return row
 
-    def positives(bits):
-        row = bytearray(stride)
-        for i, bit in enumerate(bits):
-            if bit == 1:
-                row[i // 8] |= 1 << (i % 8)
-        return row
 
-    mask = bytearray(stride)
+def _pack_observation(observed: list[int]) -> tuple[bytes, bytes]:
+    x = bytearray(((len(observed) + 63) // 64) * 8)
+    known = bytearray(len(x))
     for i, bit in enumerate(observed):
         if bit:
-            mask[i // 8] |= 1 << (i % 8)
-    return b"".join(map(positives, patterns)), bytes(positives(observed)), bytes(mask)
+            bit_mask = 1 << (i % 8)
+            known[i // 8] |= bit_mask
+            if bit == 1:
+                x[i // 8] |= bit_mask
+    return bytes(x), bytes(known)
 
 
 def _popcount(x: int) -> int:
@@ -135,6 +140,55 @@ def _vote_counts(bank: bytes, observation: bytes, known: bytes, backend: str):
     return errors, counts
 
 
+@dataclass(frozen=True, init=False, repr=False)
+class PrototypeBank:
+    """Validated immutable snapshot of bipolar templates, packed once per bank."""
+
+    __slots__ = ("_packed", "width")
+    width: int
+    _packed: bytes
+
+    def __init__(self, patterns: list[list[int]]):
+        object.__setattr__(self, "width", _validate_patterns(patterns))
+        object.__setattr__(self, "_packed", b"".join(map(_pack_positive, patterns)))
+
+    def certify(
+        self, observed: list[int], *, error_budget: int = 0, backend: str = "auto"
+    ) -> CertifiedRecall:
+        """Apply certify_recall to a new observation, retaining no query state."""
+        _validate_partial(observed, "observed")
+        if len(observed) != self.width:
+            raise ValueError("observed length must match the bank width")
+        if type(error_budget) is not int or error_budget < 0:
+            raise ValueError("error_budget must be a nonnegative integer")
+        selected = _vote_backend(backend)
+        errors, counts = _vote_counts(
+            self._packed, *_pack_observation(observed), selected
+        )
+        best = min(errors)
+        candidates = [i for i, cost in enumerate(errors) if cost == best]
+        leader = candidates[0]
+        margins: list[RivalMargin] = [
+            {
+                "rival": rival,
+                "support": support,
+                "distance": distance,
+                "surplus": support - (distance // 2 + error_budget),
+            }
+            for rival, (support, distance) in enumerate(counts)
+            if rival != leader
+        ]
+        certified = all(r["surplus"] > 0 for r in margins)
+        return {
+            "certified": certified,
+            "prediction": leader if certified else None,
+            "candidates": candidates,
+            "leader": leader,
+            "margins": margins,
+            "backend": selected,
+        }
+
+
 def certify_recall(
     patterns: list[list[int]],
     observed: list[int],
@@ -149,37 +203,15 @@ def certify_recall(
     sign. A certificate is about this fixed bank, not object identity. The
     leader is only the first nearest visible candidate unless certified.
     """
-    _validate_bank(patterns, observed)
-    if type(error_budget) is not int or error_budget < 0:
-        raise ValueError("error_budget must be a nonnegative integer")
-    selected = _vote_backend(backend)
-    errors, counts = _vote_counts(*_pack_votes(patterns, observed), selected)
-    best = min(errors)
-    candidates = [i for i, cost in enumerate(errors) if cost == best]
-    leader = candidates[0]
-    margins: list[RivalMargin] = [
-        {
-            "rival": rival,
-            "support": support,
-            "distance": distance,
-            "surplus": support - (distance // 2 + error_budget),
-        }
-        for rival, (support, distance) in enumerate(counts)
-        if rival != leader
-    ]
-    certified = all(r["surplus"] > 0 for r in margins)
-    return {
-        "certified": certified,
-        "prediction": leader if certified else None,
-        "candidates": candidates,
-        "leader": leader,
-        "margins": margins,
-        "backend": selected,
-    }
+    return PrototypeBank(patterns).certify(
+        observed, error_budget=error_budget, backend=backend
+    )
 
 
 def _prepare(patterns: list[list[int]], observation: list[int]):
-    _validate_bank(patterns, observation)
+    _validate_partial(observation, "observation")
+    if _validate_patterns(patterns) != len(observation):
+        raise ValueError("patterns must have observation length")
     # Keep the basic MagicBrain import NumPy-only. A missing exact dot product
     # is an installation error for this API, never a change of arithmetic.
     try:

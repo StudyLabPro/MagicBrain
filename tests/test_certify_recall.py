@@ -6,7 +6,7 @@ from random import Random
 
 import pytest
 
-from magicbrain import certify_recall, hopfield
+from magicbrain import PrototypeBank, certify_recall, hopfield
 
 BACKENDS = ["python"]
 if hopfield._votes is not None:
@@ -55,9 +55,11 @@ def direct_margins(bank, obs, leader, budget):
 
 
 def check_all(bank, obs, budget, nearest, prediction):
+    stored = PrototypeBank(bank)
     margins = direct_margins(bank, obs, nearest[0], budget)
     for backend in BACKENDS:
         answer = certify_recall(bank, obs, error_budget=budget, backend=backend)
+        assert stored.certify(obs, error_budget=budget, backend=backend) == answer
         assert answer == {
             "certified": prediction is not None,
             "prediction": prediction,
@@ -109,7 +111,8 @@ def test_masks_tails_and_multiword_reductions(n):
         costs = [sum(a != b and b != 0 for a, b in zip(row, obs)) for row in bank]
         indices = [i for i, c in enumerate(costs) if c == min(costs)]
         check_all(bank, obs, 2, indices, expected["prediction"])
-        packed, x, mask = hopfield._pack_votes(bank, obs)
+        packed = PrototypeBank(bank)._packed
+        x, mask = hopfield._pack_observation(obs)
         assert len(packed) == len(bank) * len(mask)
         assert int.from_bytes(mask, "little") == sum(
             1 << i for i, v in enumerate(obs) if v
@@ -209,3 +212,29 @@ def test_invalid_backend_and_native_dimensions():
                 hopfield._votes.evaluate(*args, False)
         with pytest.raises(TypeError):
             hopfield._votes.evaluate([], b"", b"", False)
+
+
+def test_reused_bank_owns_immutable_template_snapshot():
+    rows = [[1, 1], [-1, -1]]
+    bank = PrototypeBank(rows)
+    packed = bank._packed
+    rows[0][0] = -1
+    rows.clear()
+    with pytest.raises(AttributeError):
+        bank.width = 1
+    with pytest.raises(AttributeError):
+        bank._packed = b""
+    for backend in BACKENDS:
+        first = bank.certify([1, 1], backend=backend)
+        assert first["prediction"] == 0
+        first["margins"].clear()
+        assert bank.certify([-1, -1], backend=backend)["prediction"] == 1
+        assert bank.certify([0, 0], backend=backend)["prediction"] is None
+        assert bank.certify([1, 1], backend=backend)["margins"][0]["surplus"] == 1
+        assert bank._packed is packed
+    with pytest.raises(ValueError):
+        bank.certify([1])
+    with pytest.raises(ValueError):
+        bank.certify([True, 1])
+    with pytest.raises(ValueError):
+        PrototypeBank([[]])
