@@ -9,7 +9,6 @@ import inspect
 import json
 import os
 import platform
-import resource
 import struct
 import time
 from pathlib import Path
@@ -182,6 +181,14 @@ def aggregate(rows):
     return records
 
 
+def peak_rss_kib():
+    """Use this Linux process image's high-water mark, excluding earlier execs."""
+    for line in Path("/proc/self/status").read_text().splitlines():
+        if line.startswith("VmHWM:") and line.endswith(" kB"):
+            return int(line.split()[1])
+    raise RuntimeError("Linux procfs with VmHWM required for peak RSS")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
@@ -220,7 +227,7 @@ def main():
         "cpu_seconds": used,
         "wall_seconds": elapsed,
         "recall_cpu_seconds": {m: ns / 1e9 for m, ns in costs.items()},
-        "peak_rss_kib_linux": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "peak_rss_kib_linux": peak_rss_kib(),
         "python": platform.python_version(),
         "numpy": np.__version__,
         "machine": platform.machine(),
