@@ -300,3 +300,51 @@ def test_rank_and_absence_of_false_abstention_across_native_group_limit(classes)
                 assert bank.step(cue, backend=backend, policy=policy) == dict(
                     reference, backend=backend
                 )
+
+
+def test_sensor_pipe_stops_and_rejects_missing_or_out_of_order_readings():
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    scripts = root / "scripts" / "active_class"
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join([str(root), env.get("PYTHONPATH", "")])
+    command = [
+        sys.executable,
+        "-B",
+        str(scripts / "sensor.py"),
+        str(scripts / "sensor-bank.json"),
+    ]
+
+    def exchange(payload, *params):
+        return subprocess.run(
+            command + list(params),
+            env=env,
+            input=payload,
+            text=True,
+            capture_output=True,
+            timeout=15,
+        )
+
+    ok = exchange('{"index":0,"value":1}\n{"index":1,"value":1}\n')
+    assert ok.returncode == 0, ok.stderr
+    first, second, result = map(json.loads, ok.stdout.splitlines())
+    assert [first, second] == [{"type": "read", "index": i} for i in (0, 1)]
+    assert result["status"] == "resolved" and result["prediction"] == 0
+    assert result["indices"] == [0, 1]
+    limited = exchange("", "--limit", "0")
+    assert limited.returncode == 0 and json.loads(limited.stdout)["status"] == "limit"
+    for payload in (
+        "",
+        "not json",
+        '{"index":false,"value":1}',
+        '{"index":1,"value":1}',
+        '{"index":0,"value":0}',
+    ):
+        fail = exchange(payload)
+        assert fail.returncode == 2 and json.loads(fail.stderr)["type"] == "error"
+        assert json.loads(fail.stdout) == {"type": "read", "index": 0}
