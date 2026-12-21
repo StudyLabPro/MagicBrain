@@ -211,3 +211,88 @@ def test_multiple_blocks_do_not_drop_the_last_rival_or_partial_tail(backend):
                 check_decision(
                     bank, cue, PackedObservation(cue), budget, backend, expected
                 )
+
+
+def exact_class(rows, labels, world):
+    """Independent rational scoring without a common integer scale."""
+    from collections import Counter
+    from fractions import Fraction
+
+    sizes = Counter(labels)
+    scores = {label: 0 for label in sizes}
+    for row, label in zip(rows, labels):
+        distance = sum(a != b for a, b in zip(row, world))
+        scores[label] += Fraction(1, 2**distance * sizes[label])
+    best = max(scores.values())
+    winners = [k for k, v in scores.items() if v == best]
+    return winners[0] if len(winners) == 1 else None
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_class_certificates_against_all_completions_and_flips(backend):
+    patterns = [list(bits) for bits in product((-1, 1), repeat=2)]
+    worlds = list(product((-1, 1), repeat=2))
+    labels = [7, 3, 7]
+    for rows in product(patterns, repeat=3):
+        bank = PrototypeBank(list(rows))
+        winners = {w: exact_class(rows, labels, w) for w in worlds}
+        for obs in product((-1, 0, 1), repeat=2):
+            for budget in range(3):
+                possible = {
+                    winners[w]
+                    for w in worlds
+                    if sum(a != 0 and a != b for a, b in zip(obs, w)) <= budget
+                }
+                for cue in (list(obs), PackedObservation(list(obs))):
+                    result = bank.decide_class(
+                        cue, labels, error_budget=budget, backend=backend
+                    )
+                    if result is not None:
+                        assert possible == {result}
+                    if not budget and 0 not in obs:
+                        assert result == winners[obs]
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_class_scores_are_exact_normalized_and_separate_from_row(backend):
+    # Even the leading term of an ordinary floating-point score would vanish.
+    x = [1] * 2048
+    a, b = [-1] * len(x), [-1] * len(x)
+    a[0] = 1
+    bank = PrototypeBank([a, a, b])
+    assert bank.decide(x, backend=backend) is None
+    assert bank.decide_class(x, [9, 9, 3], backend=backend) == 9
+    assert bank.decide_class(x, [9, 3, 3], backend=backend) == 9
+    assert bank.decide_class(x, [9, 9, 3], backend=backend, error_budget=1) is None
+    tied = PrototypeBank([a, a, a])
+    assert tied.decide_class(x, [9, 3, 3], backend=backend) is None
+    assert tied.decide_class(x, [9] * 3, backend=backend, error_budget=10**100) == 9
+    # Independent bounds are sufficient. They need not resolve every
+    # unanimous class when the hidden bit affects all rows identically.
+    conservative = PrototypeBank([[1, 1], [-1, 1]])
+    assert conservative.decide_class([1, 0], [1, 2], backend=backend) is None
+    for bit in (-1, 1):
+        assert conservative.decide_class([1, bit], [1, 2], backend=backend) == 1
+
+
+@pytest.mark.parametrize(
+    "labels", [[], (1, 2), [0], [0, 1, 2], [0, -1], [False, 1], [0.0, 1]]
+)
+def test_reject_invalid_class_labels(labels):
+    with pytest.raises(ValueError):
+        PrototypeBank([[1], [-1]]).decide_class([1], labels)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_class_positive_certificate_with_hidden_bits_and_flips(backend):
+    rows = [[1] * 65, [1] * 64 + [-1], [-1] * 65]
+    bank = PrototypeBank(rows)
+    cue = [1] * 48 + [0] * 17
+    for value in (cue, PackedObservation(cue)):
+        assert (
+            bank.decide_class(value, [3, 3, 2], error_budget=15, backend=backend) == 3
+        )
+        assert (
+            bank.decide_class(value, [3, 3, 2], error_budget=16, backend=backend)
+            is None
+        )

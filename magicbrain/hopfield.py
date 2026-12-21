@@ -237,6 +237,54 @@ class PrototypeBank:
                 return None
         return leader
 
+    def decide_class(
+        self,
+        observed: list[int] | PackedObservation,
+        labels: list[int],
+        *,
+        error_budget: int = 0,
+        backend: str = "auto",
+    ) -> int | None:
+        """Certify a class by mean 2**(-Hamming distance) over its rows.
+
+        This is a different scoring rule from the unique row in decide().
+        A positive decision holds for every allowed completion. With unknowns
+        or flips, overlapping bounds can cause a conservative abstention.
+        Full observations without flips give an exact tie-aware decision.
+        """
+        x, known, selected = self._query(observed, error_budget, backend)
+        if (
+            not isinstance(labels, list)
+            or len(labels) != len(self._packed) // len(x)
+            or any(type(label) is not int or label < 0 for label in labels)
+        ):
+            raise ValueError("provide one nonnegative integer label per row")
+        errors, _ = _vote_counts(self._packed, x, known, selected)
+        hidden = self.width - _popcount(int.from_bytes(known, "little"))
+        # Scale every contribution by 2**width. Compare means by cross
+        # multiplication, without floating-point underflow or rounding.
+        bounds: dict[int, tuple[int, int, int]] = {}
+        for label, cost in zip(labels, errors):
+            lo, hi, count = bounds.get(label, (0, 0, 0))
+            far = min(self.width, cost + hidden + error_budget)
+            near = max(0, cost - error_budget)
+            bounds[label] = (
+                lo + (1 << (self.width - far)),
+                hi + (1 << (self.width - near)),
+                count + 1,
+            )
+
+        winner = labels[0]
+        for label, (lo, _, count) in bounds.items():
+            best, _, size = bounds[winner]
+            if lo * size > best * count:
+                winner = label
+        best, _, size = bounds[winner]
+        for label, (_, hi, count) in bounds.items():
+            if label != winner and best * count <= hi * size:
+                return None
+        return winner
+
     def certify(
         self,
         observed: list[int] | PackedObservation,
