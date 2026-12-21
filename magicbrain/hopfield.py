@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Literal, Optional, TypedDict
+from importlib import import_module
+from typing import Literal, TypedDict
 
 import numpy as np
 
@@ -21,8 +22,8 @@ class InteractiveRecall(TypedDict):
     candidates: list[int]
     state: list[int]
     status: Literal["resolved", "ambiguous", "incompatible"]
-    prediction: Optional[int]
-    distance: Optional[int]
+    prediction: int | None
+    distance: int | None
 
 
 def _validate_partial(bits: list[int], name: str) -> None:
@@ -34,7 +35,7 @@ def _validate_partial(bits: list[int], name: str) -> None:
         raise ValueError(f"{name} must be a nonempty list of -1, 0 or 1")
 
 
-def _prepare(patterns: list[list[int]], observation: list[int]):
+def _validate_bank(patterns: list[list[int]], observation: list[int]) -> None:
     _validate_partial(observation, "observation")
     if (
         not isinstance(patterns, list)
@@ -48,6 +49,137 @@ def _prepare(patterns: list[list[int]], observation: list[int]):
     ):
         raise ValueError("patterns must contain bipolar rows of observation length")
 
+
+class RivalMargin(TypedDict):
+    rival: int
+    support: int
+    distance: int
+    surplus: int
+
+
+class CertifiedRecall(TypedDict):
+    certified: bool
+    prediction: int | None
+    candidates: list[int]
+    leader: int
+    margins: list[RivalMargin]
+    backend: str
+
+
+try:
+    _votes = import_module("._votes", __package__)
+except ModuleNotFoundError as exc:
+    if exc.name != f"{__package__}._votes":
+        raise
+    _votes = None
+
+
+def _vote_backend(requested: str) -> str:
+    if requested not in ("auto", "python", "c", "asm"):
+        raise ValueError("backend must be auto, python, c or asm")
+    if requested == "python":
+        return "python"
+    if _votes is None:
+        if requested != "auto":
+            raise RuntimeError("native voting extension is not installed")
+        return "python"
+    if requested == "c":
+        return "c"
+    if _votes.asm_available():
+        return "asm"
+    if requested == "asm":
+        raise RuntimeError("asm requires a Linux x86-64 build and POPCNT")
+    return "c"
+
+
+def _pack_votes(patterns: list[list[int]], observed: list[int]):
+    # Coordinate zero is the low bit of the first word. Every row has zero
+    # padding, so padding never contributes to a difference or observation.
+    stride = ((len(observed) + 63) // 64) * 8
+
+    def positives(bits):
+        row = bytearray(stride)
+        for i, bit in enumerate(bits):
+            if bit == 1:
+                row[i // 8] |= 1 << (i % 8)
+        return row
+
+    mask = bytearray(stride)
+    for i, bit in enumerate(observed):
+        if bit:
+            mask[i // 8] |= 1 << (i % 8)
+    return b"".join(map(positives, patterns)), bytes(positives(observed)), bytes(mask)
+
+
+def _popcount(x: int) -> int:
+    # Python 3.9 lacks int.bit_count.
+    return x.bit_count() if hasattr(int, "bit_count") else bin(x).count("1")
+
+
+def _vote_counts(bank: bytes, observation: bytes, known: bytes, backend: str):
+    if backend != "python":
+        return _votes.evaluate(bank, observation, known, backend == "asm")
+    stride = len(observation)
+    x = int.from_bytes(observation, "little")
+    visible = int.from_bytes(known, "little")
+    rows = [
+        int.from_bytes(bank[i : i + stride], "little")
+        for i in range(0, len(bank), stride)
+    ]
+    errors = [_popcount((row ^ x) & visible) for row in rows]
+    leader = rows[errors.index(min(errors))]
+    agrees = visible & ~(x ^ leader)
+    counts = [
+        (_popcount(agrees & (leader ^ row)), _popcount(leader ^ row)) for row in rows
+    ]
+    return errors, counts
+
+
+def certify_recall(
+    patterns: list[list[int]],
+    observed: list[int],
+    *,
+    error_budget: int = 0,
+    backend: str = "auto",
+) -> CertifiedRecall:
+    """Certify a unique Hamming winner for every allowed full observation.
+
+    Patterns are bipolar. A zero in observed is unknown. Up to error_budget
+    visible signs may flip, and every unknown may independently take either
+    sign. A certificate is about this fixed bank, not object identity. The
+    leader is only the first nearest visible candidate unless certified.
+    """
+    _validate_bank(patterns, observed)
+    if type(error_budget) is not int or error_budget < 0:
+        raise ValueError("error_budget must be a nonnegative integer")
+    selected = _vote_backend(backend)
+    errors, counts = _vote_counts(*_pack_votes(patterns, observed), selected)
+    best = min(errors)
+    candidates = [i for i, cost in enumerate(errors) if cost == best]
+    leader = candidates[0]
+    margins: list[RivalMargin] = [
+        {
+            "rival": rival,
+            "support": support,
+            "distance": distance,
+            "surplus": support - (distance // 2 + error_budget),
+        }
+        for rival, (support, distance) in enumerate(counts)
+        if rival != leader
+    ]
+    certified = all(r["surplus"] > 0 for r in margins)
+    return {
+        "certified": certified,
+        "prediction": leader if certified else None,
+        "candidates": candidates,
+        "leader": leader,
+        "margins": margins,
+        "backend": selected,
+    }
+
+
+def _prepare(patterns: list[list[int]], observation: list[int]):
+    _validate_bank(patterns, observation)
     # Keep the basic MagicBrain import NumPy-only. A missing exact dot product
     # is an installation error for this API, never a change of arithmetic.
     try:
@@ -94,7 +226,7 @@ def recall_interactive(
     patterns: list[list[int]],
     observed: list[int],
     *,
-    confirmed: Optional[list[int]] = None,
+    confirmed: list[int] | None = None,
 ) -> InteractiveRecall:
     """Find every nearest prototype consistent with trusted human answers.
 

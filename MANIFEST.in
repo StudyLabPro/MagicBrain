@@ -5,3 +5,6 @@ include PATENTS.md
 include TRADEMARKS.md
 include CITATION.cff
 include CHANGELOG.md
+
+include magicbrain/native/votes.c
+include magicbrain/native/nr_vote_surplus64.S
