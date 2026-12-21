@@ -17,7 +17,7 @@ theorem sum_univ_eq_add_sum_erase {ι : Type} [Fintype ι] [DecidableEq ι] {α 
     (∑ i, f i) = (∑ i ∈ (Finset.univ : Finset ι), f i) := by simp
     _ = (∑ i ∈ (Finset.univ.erase a), f i) + f a := by simpa using h.symm
     _ = f a + (∑ i ∈ (Finset.univ.erase a), f i) := by
-          simpa [add_assoc, add_comm, add_left_comm]
+          exact add_comm _ _
 
 theorem dot_eq_add_sum_erase {ι : Type} [Fintype ι] [DecidableEq ι] {R : Type} [NonUnitalNonAssocSemiring R]
     (v w : ι → R) (a : ι) :
@@ -31,7 +31,7 @@ theorem dot_eq_add_sum_erase {ι : Type} [Fintype ι] [DecidableEq ι] {R : Type
       simp [dotProduct]
     _ = (∑ i ∈ (Finset.univ.erase a), v i * w i) + v a * w a := by simpa using h.symm
     _ = v a * w a + (∑ i ∈ (Finset.univ.erase a), v i * w i) := by
-          simpa [add_assoc, add_comm, add_left_comm]
+          exact add_comm _ _
 
 theorem dot_eq_singleton_of_support {ι : Type} [Fintype ι] [DecidableEq ι] {R : Type} [NonUnitalNonAssocSemiring R]
     (v w : ι → R) (a : ι) (hzero : ∀ i : ι, i ≠ a → v i = 0) :
@@ -46,7 +46,7 @@ theorem dot_eq_singleton_of_support {ι : Type} [Fintype ι] [DecidableEq ι] {R
     simp [hzero i hine]
   calc
     (dotProduct v w) = v a * w a + (∑ i ∈ (Finset.univ.erase a), v i * w i) := hsplit
-    _ = v a * w a := by simpa [herase]
+    _ = v a * w a := by simp [herase]
 
 theorem dot_sub_eq_singleton {ι : Type} [Fintype ι] [DecidableEq ι] {R : Type} [Ring R]
     (v v' w : ι → R) (a : ι) (heq : ∀ i : ι, i ≠ a → v' i = v i) :
@@ -76,7 +76,7 @@ theorem dot_sub_eq_singleton {ι : Type} [Fintype ι] [DecidableEq ι] {R : Type
               (v a * w a)
               (∑ i ∈ (Finset.univ.erase a), v i * w i))
     _ = (v' a - v a) * w a := by
-          simp [herase, sub_eq_add_neg, mul_add, add_mul, mul_assoc, mul_left_comm, mul_comm]
+          simp [herase, sub_eq_add_neg, add_mul]
 
 end
 

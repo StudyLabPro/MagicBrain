@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic.Linarith
 import MagicBrainFormal.Hopfield
 import MagicBrainFormal.DeltaE
 

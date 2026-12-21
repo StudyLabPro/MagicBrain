@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Ring
 import Mathlib.Data.Matrix.Mul
 import MagicBrainFormal.Hopfield
 import MagicBrainFormal.SumLemmas

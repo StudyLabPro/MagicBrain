@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
 import Mathlib.Data.Matrix.Mul
 
 open scoped BigOperators
@@ -45,8 +45,8 @@ theorem spin_updateCoord_eq_sign {n : ℕ} (W : Matrix (Fin n) (Fin n) ℝ) (s :
     spin (updateCoord W s i0) i0 = if 0 ≤ field W (spin s) i0 then 1 else -1 := by
   classical
   by_cases hh : 0 ≤ field W (spin s) i0
-  · simp [spin, updateCoord, sigma, hh]
-  · simp [spin, updateCoord, sigma, hh]
+  · simp [spin, updateCoord, sigma]
+  · simp [spin, updateCoord, sigma]
 
 theorem localEnergyAt_nonincreasing_async_sign (h : ℝ) (b : Bool) :
     localEnergyAt h (decide (0 ≤ h)) ≤ localEnergyAt h b := by
