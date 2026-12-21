@@ -2,9 +2,6 @@
 
 ![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.9+-green.svg)
-![Tests](https://img.shields.io/badge/tests-237%20passed-brightgreen.svg)
-![Coverage](https://img.shields.io/badge/coverage-90%25+-brightgreen.svg)
-![Lean4](https://img.shields.io/badge/Lean4-21%20theorems-blueviolet.svg)
 ![License](https://img.shields.io/badge/license-AGPL--3.0--only%20%2B%20Commercial-blue.svg)
 ![MAGIC Level](https://img.shields.io/badge/MAGIC-Level%202%20MetaBrain-orange.svg)
 
@@ -25,7 +22,7 @@
 - **NeuroGenesis Engine** — 9 модулей: датасет → геном → 3D-морфогенез → обучение → реконструкция
 - **Digital Twins** — NeuralDigitalTwin: освоение тем, адаптация сложности, прогноз когнитивного состояния студента
 - **Platform Framework** — оркестрация 5 типов моделей (SNN, DNN, Transformer, CNN, RNN), 7 стратегий выполнения
-- **Formal Verification** — 21 теорема в Lean4 для Hopfield-динамики (0 sorry, 0 ошибок)
+- **Formal Verification** — доказательства для бинарной динамики Хопфилда и обмена двух позиций в Lean 4
 
 ---
 
@@ -68,6 +65,12 @@ uvicorn api.app.api.main:app --host 0.0.0.0 --port 8004
 ---
 
 ## Быстрый старт
+
+### Восстановление разреженного кода
+
+В этой рабочей версии `PatternMemory.recall` по умолчанию сохраняет заданное число активных позиций и проверяет улучшение при обмене одной пары. Ранее применявшийся отжиг доступен с `method="annealed"` или при явной передаче параметров отжига. Постоянная 0,14 в свойстве `theoretical_capacity` сохранена для обратной совместимости. Это условный порог предупреждения. Ёмкость нужно измерять для конкретных кодов и критерия успеха.
+
+При половине скрытых позиций новый отзыв полностью восстановил 44 из 100 двоичных кодов MNIST и 89 из 100 Fashion-MNIST. Поиск ближайшего образца дал 99 и 100. [Протокол, ограничения и повторение пилота](docs/memory-pilot/README.md).
 
 ### Восстановление частичного образа
 
@@ -270,7 +273,7 @@ state = twin.get_cognitive_state()  # attention, confusion, fatigue
 | `attractor_dynamics.py` | Динамика к аттракторам, поиск бассейнов притяжения |
 | `cppn.py` | CPPN: координаты → веса (8 базисных функций: sin, cos, gaussian, ...) |
 | `development.py` | 3D морфогенез + синаптогенез + созревание ткани |
-| `pattern_memory.py` | Ассоциативная память Хопфилда (Storkey rule, ~0.14N паттернов) |
+| `pattern_memory.py` | Центрированная запись Сторки, разреженный отзыв и контрольный отжиг |
 | `reconstruction.py` | 4 режима: autoregressive, attractor, cue-based, generation |
 | `genome_v2.py` | Расширенный формат 72+: Topology + CPPN + Attractor + Patterns |
 | `pipeline.py` | E2E пайплайн: датасет → компиляция → развитие → обучение → оценка |
@@ -332,15 +335,17 @@ FastAPI-микросервис, порт `8004` в экосистеме.
 | Файл | Содержание |
 |------|-----------|
 | `DeltaE.lean` | Delta_E <= 0 при обновлении одного нейрона |
-| `Convergence.lean` | Конечная сходимость: <= 2^n шагов (принцип Дирихле) |
+| `Convergence.lean` | Участок постоянной энергии для произвольного порядка обновлений |
+| `FixedPoint.lean` | Неподвижная точка при повторении одного порядка обхода свободных координат |
+| `Swap.lean` | Изменение целевой функции при обмене двух позиций |
 | `Hopfield.lean` | Базовые определения: sigma, spin, updateCoord, globalEnergy |
 | `SumLemmas.lean` | Вспомогательные леммы для скалярных произведений |
 | `Glue.lean` | globalEnergy_nonincreasing_updateCoord |
 
-**21 теорема, 0 sorry, 0 ошибок, 0 axioms.**
+Доказательства относятся к математической модели над действительными числами. Они не гарантируют точность восстановления конкретного образа в Python.
 
 ```bash
-cd formal && lake build
+cd formal && lake build && lake env lean Audit.lean
 ```
 
 ---
@@ -350,22 +355,10 @@ cd formal && lake build
 ```bash
 pytest                                    # все тесты
 pytest --cov=magicbrain --cov-report=html # с покрытием
-pytest tests/neurogenesis/ -v             # NeuroGenesis (93 теста)
+pytest tests/neurogenesis/ -v             # NeuroGenesis
 pytest tests/platform/ -v                 # Platform
 pytest tests/integration/ -v              # Integration
 ```
-
-| Категория | Файлов |
-|-----------|--------|
-| Core SNN | 6 |
-| NeuroGenesis | 8 (93 теста) |
-| Platform | 5 |
-| Hybrid | 2 |
-| Evolution, Diagnostics, STDP | 3 |
-| Training | 3 |
-| Integration | 3 |
-
-**34 тестовых файла, 237+ passed, 90%+ coverage.**
 
 ---
 
@@ -384,43 +377,6 @@ Base-4 строка 24+ символов. Каждая позиция детер
 | 20 | prune_every | 800-1400 шагов |
 
 Геном по умолчанию: `"30121033102301230112332100123"`
-
----
-
-## Статистика
-
-| Метрика | Значение |
-|---------|----------|
-| Версия | 0.8.0 (Lean4 Formal Verification Edition) |
-| Python | 3.9, 3.10, 3.11, 3.12 |
-| Лицензия | AGPL-3.0-only + Commercial |
-| Python-модулей | 88 (magicbrain/) + 16 (api/) |
-| Тестовых файлов | 34 |
-| Passed тестов | 237+ |
-| Покрытие | 90%+ |
-| Lean4 теорем | 21 (0 sorry, 0 errors) |
-| Типов моделей | 5 |
-| Стратегий оркестрации | 7 |
-| API эндпоинтов | 30+ |
-| MAGIC Level | 2 (MetaBrain) |
-
----
-
-## Roadmap
-
-### v0.7.2
-- [ ] Lean4 верификация STDP-правил обучения
-- [ ] Покрытие тестами до 95%+
-
-### v0.8.0 (Q2 2026)
-- [ ] Joint training гибридных архитектур (SNN <-> DNN градиенты)
-- [ ] Knowledge distillation из больших моделей в SNN
-- [ ] Расширенный Model Zoo с предобученными геномами
-
-### v1.0.0 (Q4 2026)
-- [ ] Production inference server
-- [ ] Distributed training
-- [ ] Stable public API с гарантиями совместимости
 
 ---
 
@@ -460,9 +416,3 @@ MagicBrain распространяется по дуальной модели:
 4. Откройте Pull Request
 
 Code style: Ruff, type hints обязательны, docstrings в Google style.
-
----
-
-**MagicBrain — биологически правдоподобная память для AGI-систем**
-
-MAGIC Level 2: MetaBrain
