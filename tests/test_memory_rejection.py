@@ -102,3 +102,58 @@ def test_frozen_thresholds_are_bound_to_answers_and_model(tmp_path):
     path.with_suffix(".csv.gz").write_bytes(gzip.compress(data + b"x"))
     with pytest.raises(ValueError, match="changed"):
         study.frozen(path, lock["provenance"])
+
+
+def test_recorded_decisions_match_the_identical_query_streams():
+    import csv
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "docs/memory-rejection"
+    for phase, ids in (("calibration", range(10)), ("test", range(10, 30))):
+        inputs = None
+        for model, core in study.CORES.items():
+            path = root / model / f"{phase}.json"
+            report = json.loads(path.read_bytes())
+            assert report["provenance"]["core_sha256"] == core
+            data = gzip.decompress(path.with_suffix(".csv.gz").read_bytes())
+            assert study.digest(data) == report["answers_sha256"]
+            records = list(csv.DictReader(data.decode().splitlines()))
+            assert len(records) == report["queries"] == 320 * len(ids)
+            assert [
+                (int(r["library"]), int(r["source"]), int(r["query"])) for r in records
+            ] == [
+                (bank, source, q)
+                for bank in ids
+                for source in range(16)
+                for q in range(20)
+            ]
+            paired = [tuple(r[k] for k in study.Trial._fields[:9]) for r in records]
+            if inputs is not None:
+                assert paired == inputs
+            inputs = paired
+            thresholds, lock_hash = study.frozen(
+                path.with_name("calibration.json"), report["provenance"]
+            )
+            assert report["minimum_overlap"] == thresholds
+            if phase == "test":
+                assert report["calibration_sha256"] == lock_hash
+            for method in study.METHODS:
+                counts = Counter()
+                for r in records:
+                    familiar = int(r["source"]) < 8
+                    accepted = int(r[method + "_overlap"]) >= thresholds[method]
+                    expected = "abstain"
+                    if accepted and familiar:
+                        expected = (
+                            "correct"
+                            if r[method + "_label"] == r["source"]
+                            else "wrong"
+                        )
+                    elif accepted:
+                        expected = "false"
+                    assert r[method + "_answer"] == expected
+                    counts[expected] += 1
+                summary = report["methods"][method]
+                assert summary["correct_rate"] == counts["correct"] / (160 * len(ids))
+                assert summary["false_rate"] == counts["false"] / (160 * len(ids))
+                assert summary["abstention_rate"] == counts["abstain"] / len(records)
