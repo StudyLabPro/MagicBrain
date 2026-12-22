@@ -1,0 +1,138 @@
+{
+  "version": {
+    "masked_recall.py": "95920fce9fb5ed383c27670514ddf04187b8748c4756df4f0e24c933010a930b",
+    "memory_rejection.py": "5657849dc1677479371aefb33f13311383d240463069ddce8bf2b4ff350ad10a",
+    "core": "75908db24f1e2ea515ef5fd536257b47a463ad22ce250ac73ae515a3cf7e76ef",
+    "numpy": "1.26.4"
+  },
+  "libraries": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "scores": {
+    "0": {
+      "direct": {
+        "correct": 400,
+        "wrong": 0,
+        "false": 1,
+        "abstain_known": 0,
+        "abstain_unknown": 399
+      },
+      "screened": {
+        "correct": 400,
+        "wrong": 0,
+        "false": 1,
+        "abstain_known": 0,
+        "abstain_unknown": 399
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 400,
+        "abstain_unknown": 400
+      }
+    },
+    "32": {
+      "direct": {
+        "correct": 295,
+        "wrong": 0,
+        "false": 18,
+        "abstain_known": 105,
+        "abstain_unknown": 382
+      },
+      "screened": {
+        "correct": 295,
+        "wrong": 0,
+        "false": 18,
+        "abstain_known": 105,
+        "abstain_unknown": 382
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 400,
+        "abstain_unknown": 400
+      }
+    },
+    "64": {
+      "direct": {
+        "correct": 177,
+        "wrong": 0,
+        "false": 19,
+        "abstain_known": 223,
+        "abstain_unknown": 381
+      },
+      "screened": {
+        "correct": 177,
+        "wrong": 0,
+        "false": 19,
+        "abstain_known": 223,
+        "abstain_unknown": 381
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 400,
+        "abstain_unknown": 400
+      }
+    },
+    "96": {
+      "direct": {
+        "correct": 111,
+        "wrong": 0,
+        "false": 20,
+        "abstain_known": 289,
+        "abstain_unknown": 380
+      },
+      "screened": {
+        "correct": 111,
+        "wrong": 0,
+        "false": 20,
+        "abstain_known": 289,
+        "abstain_unknown": 380
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 400,
+        "abstain_unknown": 400
+      }
+    }
+  },
+  "thresholds": {
+    "0": {
+      "direct": 875,
+      "screened": 875,
+      "post": 1001
+    },
+    "32": {
+      "direct": 864,
+      "screened": 864,
+      "post": 1001
+    },
+    "64": {
+      "direct": 879,
+      "screened": 879,
+      "post": 1001
+    },
+    "96": {
+      "direct": 909,
+      "screened": 909,
+      "post": 1001
+    }
+  },
+  "nonconverged": 0,
+  "rows_sha256": "9edae3b93d12ecb79a49523678b0fc5f61ac07297ef46a2b1e8e137166d2f241"
+}
