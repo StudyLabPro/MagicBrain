@@ -1,0 +1,150 @@
+{
+  "version": {
+    "masked_recall.py": "95920fce9fb5ed383c27670514ddf04187b8748c4756df4f0e24c933010a930b",
+    "memory_rejection.py": "5657849dc1677479371aefb33f13311383d240463069ddce8bf2b4ff350ad10a",
+    "core": "75908db24f1e2ea515ef5fd536257b47a463ad22ce250ac73ae515a3cf7e76ef",
+    "numpy": "1.26.4"
+  },
+  "libraries": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "scores": {
+    "0": {
+      "direct": {
+        "correct": 800,
+        "wrong": 0,
+        "false": 5,
+        "abstain_known": 0,
+        "abstain_unknown": 795
+      },
+      "screened": {
+        "correct": 800,
+        "wrong": 0,
+        "false": 5,
+        "abstain_known": 0,
+        "abstain_unknown": 795
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 800,
+        "abstain_unknown": 800
+      }
+    },
+    "32": {
+      "direct": {
+        "correct": 582,
+        "wrong": 0,
+        "false": 29,
+        "abstain_known": 218,
+        "abstain_unknown": 771
+      },
+      "screened": {
+        "correct": 582,
+        "wrong": 0,
+        "false": 29,
+        "abstain_known": 218,
+        "abstain_unknown": 771
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 800,
+        "abstain_unknown": 800
+      }
+    },
+    "64": {
+      "direct": {
+        "correct": 372,
+        "wrong": 0,
+        "false": 46,
+        "abstain_known": 428,
+        "abstain_unknown": 754
+      },
+      "screened": {
+        "correct": 372,
+        "wrong": 0,
+        "false": 46,
+        "abstain_known": 428,
+        "abstain_unknown": 754
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 800,
+        "abstain_unknown": 800
+      }
+    },
+    "96": {
+      "direct": {
+        "correct": 224,
+        "wrong": 0,
+        "false": 37,
+        "abstain_known": 576,
+        "abstain_unknown": 763
+      },
+      "screened": {
+        "correct": 224,
+        "wrong": 0,
+        "false": 37,
+        "abstain_known": 576,
+        "abstain_unknown": 763
+      },
+      "post": {
+        "correct": 0,
+        "wrong": 0,
+        "false": 0,
+        "abstain_known": 800,
+        "abstain_unknown": 800
+      }
+    }
+  },
+  "calibration_sha256": "4cb0e8069ce437084b08db10175c20f45f6d2d70d0340cbf242124ea3a0e0a85",
+  "thresholds": {
+    "0": {
+      "direct": 875,
+      "screened": 875,
+      "post": 1001
+    },
+    "32": {
+      "direct": 864,
+      "screened": 864,
+      "post": 1001
+    },
+    "64": {
+      "direct": 879,
+      "screened": 879,
+      "post": 1001
+    },
+    "96": {
+      "direct": 909,
+      "screened": 909,
+      "post": 1001
+    }
+  },
+  "nonconverged": 2,
+  "prefer_screened": false,
+  "rows_sha256": "3e24caa3fae389d2be49fcb725066096188f003eba97679c06cc4f6ab0d41cfb"
+}
