@@ -77,3 +77,15 @@ Do not recommend a warning rule above 5% false warnings in either stratum
 for that window. Supply timing intervals for a clock-offset follow-up.
 This experiment cannot establish a biological precursor or validate an
 operational warning system.
+
+## Instrument check before running calibration
+
+A two-template overlap margin saturates once a feature exceeds both
+class medians. Include a separate scalar reference so that rejection
+of every alert cannot be taken as evidence that the measured speed
+change lacks information. Quantise delta-v downward to integer mm/s.
+Select the largest cutoff giving maximum hits at the same 5% limit on
+the same pooled intact calibration windows, considering all observed
+values and one above the maximum. Keep it unchanged for the intact
+and rhythm-hidden cases. Without speed this reference always abstains.
+The primary model comparison and decision rules above remain fixed.
