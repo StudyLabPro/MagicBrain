@@ -71,3 +71,16 @@ def test_held_out_lag_and_counterfactual_controls():
     pred[4, 0, 1] += 1
     with pytest.raises(ValueError, match="causal control"):
         study.summarise(rows, pred, cuts)
+
+
+def test_rolling_threshold_rejects_gaps_and_current_outcomes():
+    from scripts.turn_recalibration import previous_cutoffs
+
+    y = np.asarray([False, True])
+    data = [(i, y, np.asarray([[0, 1, 7], [3, 2, 109]])) for i in range(13, 17)]
+    assert previous_cutoffs(data, 17) == {"direct": 3, "recall": 2, "speed_mm_s": 109}
+    for target in [16, 18]:
+        with pytest.raises(ValueError, match="preceding"):
+            previous_cutoffs(data, target)
+    with pytest.raises(ValueError, match="preceding"):
+        previous_cutoffs(data[1:], 17)
