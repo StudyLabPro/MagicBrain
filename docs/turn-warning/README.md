@@ -51,6 +51,34 @@ pre-motion warning. A follow-up should vary clock offsets independently
 and compare new trajectories with measured wingbeat and motion histories
 where a genuine precursor is possible.
 
+## Frozen versus rolling cutoffs on another 1,024 pairs
+
+The [follow-up](recalibration.md) was fixed in `42207af` after the first
+test, implemented in `ab75826`, then run on fresh series 17–24 with
+sustained 0.15 m/s noise. The primary window was selected **before**
+observing these series. For each series we compared the frozen 0.227 m/s
+threshold to one calibrated only on the four preceding complete series.
+The latter ranged from 0.346 to 0.361 m/s. The first update used series
+13–16. [Scores](recalibration.csv.gz) and [all counts](recalibration.json)
+include both policies and all masks.
+
+| Intact at +160 ±15 ms | Errors / 2,048 | True / 1,024 | False / 1,024 | Misses / 1,024 |
+|---|---:|---:|---:|---:|
+| Speed, frozen | 268 | 906 | 150 (14.65%) | 118 |
+| Speed, rolling | 339 | 742 | 57 (5.57%) | 282 |
+| Direct, either policy | 1,024 | 0 | 0 | 1,024 |
+| PatternMemory, either policy | 1,024 | 0 | 0 | 1,024 |
+
+Recalibration prevented 93 false warnings and lost 164 true detections
+at the selected window. Total errors increased by 71 and the 5% budget
+was still exceeded. At +60 ms false warnings fell from 150 to 63 while
+errors rose from 714 to 826. Before motion each policy still made
+1,024 errors per window. In both policies the masked speed control
+lost all detections without speed. Neither direct nor recalled scores
+exceeded the cutoff under any mask. The encoded class templates have
+identical rhythm blocks. The experiment gives no support for inferring
+a future turn from those blocks in this simulator.
+
 ## Replay
 
 Use Python 3.12, NumPy 1.26.4 and Node v26.14.0. Point `ECO` to a local
@@ -65,16 +93,18 @@ python -m scripts.turn_warning "$out/perception.js" --out "$out"
 cmp "$out/calibration.json" docs/turn-warning/calibration.json
 python -m scripts.turn_warning "$out/perception.js" --out "$out" --frozen docs/turn-warning/calibration.json
 cmp "$out/test.json" docs/turn-warning/test.json
-for phase in calibration test; do
+python -m scripts.turn_recalibration "$out/perception.js" --out "$out"
+cmp "$out/recalibration.json" docs/turn-warning/recalibration.json
+for phase in calibration test recalibration; do
   gzip -dc "$out/$phase.csv.gz" | cmp - <(gzip -dc "docs/turn-warning/$phase.csv.gz")
 done
-python -m pytest tests/test_turn_warning.py
+python -m pytest tests/test_turn_warning.py tests/test_turn_evidence.py
 ```
 
 The compressed [calibration rows](calibration.csv.gz) and
 [test rows](test.csv.gz) retain both measurements before masking for
 audit, then the mask, signed scores and convergence flag. Compare each
 score to its method's cutoff with >=. A zero lead marks the straight
-branch. For the scalar rule the no-speed score column is a zero
-placeholder and the rule always abstains. In each report `fixed` and
+branch. For the scalar rule the no-speed score column is recorded as zero.
+The rule always abstains in this case. In each report `fixed` and
 `lost` count corrected and newly wrong decisions versus intact input.
