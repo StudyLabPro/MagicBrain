@@ -64,3 +64,23 @@ also require more correct labels and no additional wrong known labels or
 false accepts in total. State explicitly when this requires refusing all
 inputs. Repeat masks do not provide independent observations. This is a
 finite-sample check and cannot validate field use.
+
+## Amendment before threshold fitting or any evaluation of days 21–40
+
+The original joint run stopped twice on calibration because some recalls
+failed the existing convergence test at 200 iterations. No cutoffs or
+recognition metrics had been produced. This invalidates the original
+unconditional filling arm. The kernel, limit and tolerance remain fixed.
+
+Direct matching only uses the visible signal and the templates, so its
+score requires no convergence. Continue that primary comparison without
+changes. Add a separate gated-filling comparison. It must abstain on every
+failed recall (label 0 and score −1), including in calibration. Retain every
+recording in denominators and report failed attempts by depth. A rule that
+needs a numerical failure to count as a valid reconstruction is disallowed.
+The threshold grid, costs, groups, time split and endpoints stay fixed.
+No score from unconverged reconstruction enters any comparison.
+
+Dataset.zip contains 700 cycles on 39 numbered days. Day 14 is absent.
+Using the specified day numbers gives 180 training, 161 calibration and
+359 held-out recordings.
