@@ -4,6 +4,7 @@ import argparse
 import csv
 import gzip
 import json
+from multiprocessing import Pool
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -88,7 +89,10 @@ def cutoff(truth, labels, scores, pooled=False):
         raise ValueError("Need known and unfamiliar observations")
     if labels.shape != scores.shape or labels.shape[1] != len(truth):
         raise ValueError("Unexpected observation count")
-    if np.any((scores < 0) | (scores > 1000)) or not np.isin(labels, KNOWN).all():
+    if not np.all(
+        ((scores == -1) & (labels == 0))
+        | ((scores >= 0) & (scores <= 1000) & np.isin(labels, KNOWN))
+    ):
         raise ValueError("Invalid score or label")
     # Score 1001 is the always-decline policy.
     unfamiliar = scores[:, truth == 1, :].transpose(0, 2, 1)
@@ -99,7 +103,7 @@ def cutoff(truth, labels, scores, pooled=False):
     )
 
     def survival(x):
-        return np.bincount(x, minlength=1002)[::-1].cumsum()[::-1]
+        return np.bincount(x[x >= 0], minlength=1002)[::-1].cumsum()[::-1]
 
     valid = np.logical_and.reduce(
         [20 * survival(group) <= len(group) for group in groups]
@@ -245,7 +249,13 @@ def write_scores(path, recordings, truth, masks, preds):
     return digest(gzip.decompress(path.read_bytes()))
 
 
-def run(source, folder, frozen=None):
+def gated_scores(outcomes):
+    scores = outcomes[..., 2:6].copy()
+    scores[..., 2:4][outcomes[..., 0] == 0] = (0, -1)
+    return scores
+
+
+def run(source, folder, frozen=None, workers=1):
     ver = version(source)
     mode = "test" if frozen else "calibration"
     result = {"version": ver, "phase": mode, "hidden": DEPTHS, "seed": loss.SEED}
@@ -270,10 +280,10 @@ def run(source, folder, frozen=None):
     cues = encode((x - mean) / std)
     keys, inverse = loss.unique_inputs(masks, cues)
     print(mode, len(keys), "distinct inputs", flush=True)
-    outcomes = loss.evaluate(keys, refs, memory)[inverse]
-    if not outcomes[..., 0].all():
-        raise ValueError("Recall did not converge")
-    predictions = outcomes[..., 2:6]
+    chunks = [(keys[i : i + 512], refs, memory) for i in range(0, len(keys), 512)]
+    with Pool(workers) as pool:
+        outcomes = np.vstack(pool.starmap(loss.evaluate, chunks, chunksize=1))[inverse]
+    predictions = gated_scores(outcomes)
     thresholds = (
         previous["thresholds"]
         if frozen
@@ -287,7 +297,8 @@ def run(source, folder, frozen=None):
         distinct_patterns=len(np.unique(refs, axis=0)),
         distinct_inputs=len(keys),
         excluded=0,
-        nonconverged=0,
+        nonconverged=int((outcomes[..., 0] == 0).sum()),
+        failed_per_depth=(outcomes[..., 0] == 0).sum(axis=(1, 2)).tolist(),
         results=report(truth, predictions, thresholds),
     )
     if frozen:
@@ -310,5 +321,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--frozen", type=Path)
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
-    run(args.source, args.out, args.frozen)
+    run(args.source, args.out, args.frozen, args.workers)
