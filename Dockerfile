@@ -1,5 +1,12 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS wheels
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY pyproject.toml setup.py MANIFEST.in README.md LICENSE LICENSING.md COMMERCIAL_LICENSE.md PATENTS.md TRADEMARKS.md CITATION.cff CHANGELOG.md ./
+COPY magicbrain/ ./magicbrain/
+RUN MAGICBRAIN_NATIVE=required pip wheel --no-cache-dir --wheel-dir /wheels ".[service]"
 
+FROM python:3.12-slim
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1 \
@@ -11,12 +18,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml README.md LICENSE ./
-COPY magicbrain/ ./magicbrain/
+COPY --from=wheels /wheels /wheels
+RUN pip install --no-cache-dir --no-index --find-links=/wheels "magicbrain[service]" \
+    && python -c 'from magicbrain import PrototypeBank; assert PrototypeBank([[1],[-1]]).certify([1], backend="c")["prediction"] == 0' \
+    && rm -rf /wheels
 COPY api/ ./api/
-
-RUN pip install --no-cache-dir ".[service]"
-
 RUN mkdir -p /app/models
 
 EXPOSE 8000

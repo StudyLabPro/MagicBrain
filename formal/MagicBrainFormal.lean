@@ -2,3 +2,5 @@ import MagicBrainFormal.Hopfield
 import MagicBrainFormal.DeltaE
 import MagicBrainFormal.Glue
 import MagicBrainFormal.Convergence
+import MagicBrainFormal.FixedPoint
+import MagicBrainFormal.Swap

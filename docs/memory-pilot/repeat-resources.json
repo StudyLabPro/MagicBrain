@@ -1,0 +1,14 @@
+{
+  "cpu_seconds": 3.517503743,
+  "wall_seconds": 3.5338041429931764,
+  "recall_cpu_seconds": {
+    "nearest": 0.023927673,
+    "annealed": 3.014473154,
+    "kwta": 0.24494355
+  },
+  "peak_rss_kib_linux": 48840,
+  "python": "3.12.14",
+  "numpy": "1.26.4",
+  "machine": "x86_64",
+  "system": "Linux"
+}
