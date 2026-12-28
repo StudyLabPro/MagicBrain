@@ -1,0 +1,699 @@
+{
+  "seed": 20261221,
+  "banks": 5,
+  "bank_size": 20,
+  "data_sha256": {
+    "MNIST": "0fa7898d509279e482958e8ce81c8e77db3f2f8254e26661ceb7762c4d494ce7",
+    "FashionMNIST": "5b4141f0afbad91edebe8549f8fcffe087ea10ca49f1dbef5c9a5cd8815ce37b"
+  },
+  "script_sha256": "2d712af4f12d22f1252e477e3221dcf6bc077f0220b9c4d5620a48a83084a1a8",
+  "core_sha256": "8a37372f7278228058647b3a03341b21d5e47c1af999bffcdca8faa604ee1b51",
+  "trials_sha256": "911d81f47c10fbdee20d0b2318e26a10a3f2c6ec4ed751b0cba09d34ffc0dc51",
+  "rows": 3600,
+  "summary": [
+    {
+      "dataset": "FashionMNIST",
+      "condition": "clean",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.07,
+      "mean_bit_errors": 27.58,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "clean",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.93,
+      "correct_index_fraction": 0.99,
+      "mean_bit_errors": 0.2,
+      "exact_fraction_per_bank": [
+        1.0,
+        0.85,
+        0.85,
+        0.95,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "clean",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "hidden50",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.07,
+      "mean_bit_errors": 27.84,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "hidden50",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.89,
+      "correct_index_fraction": 0.97,
+      "mean_bit_errors": 0.7,
+      "exact_fraction_per_bank": [
+        0.95,
+        0.8,
+        0.8,
+        0.9,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "hidden50",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "swap20",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.06,
+      "mean_bit_errors": 27.5,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "swap20",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.9,
+      "correct_index_fraction": 0.97,
+      "mean_bit_errors": 0.66,
+      "exact_fraction_per_bank": [
+        0.95,
+        0.85,
+        0.75,
+        0.95,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "swap20",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "swap40",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.07,
+      "mean_bit_errors": 27.92,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "swap40",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.89,
+      "correct_index_fraction": 0.96,
+      "mean_bit_errors": 0.78,
+      "exact_fraction_per_bank": [
+        0.9,
+        0.85,
+        0.8,
+        0.95,
+        0.95
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "FashionMNIST",
+      "condition": "swap40",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "clean",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.05,
+      "mean_bit_errors": 21.16,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "clean",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.53,
+      "correct_index_fraction": 0.78,
+      "mean_bit_errors": 4.36,
+      "exact_fraction_per_bank": [
+        0.4,
+        0.45,
+        0.6,
+        0.75,
+        0.45
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "clean",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "hidden50",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.05,
+      "mean_bit_errors": 21.16,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "hidden50",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.44,
+      "correct_index_fraction": 0.68,
+      "mean_bit_errors": 6.26,
+      "exact_fraction_per_bank": [
+        0.35,
+        0.35,
+        0.55,
+        0.6,
+        0.35
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "hidden50",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 0.99,
+      "correct_index_fraction": 0.99,
+      "mean_bit_errors": 0.02,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        0.95,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 1
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "swap20",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.05,
+      "mean_bit_errors": 21.16,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "swap20",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.44,
+      "correct_index_fraction": 0.69,
+      "mean_bit_errors": 6.14,
+      "exact_fraction_per_bank": [
+        0.3,
+        0.4,
+        0.6,
+        0.6,
+        0.3
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "swap20",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 0.99,
+      "correct_index_fraction": 0.99,
+      "mean_bit_errors": 0.02,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        0.95,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 1
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "swap40",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.05,
+      "mean_bit_errors": 21.16,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "swap40",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 0.39,
+      "correct_index_fraction": 0.64,
+      "mean_bit_errors": 6.86,
+      "exact_fraction_per_bank": [
+        0.3,
+        0.3,
+        0.5,
+        0.6,
+        0.25
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "MNIST",
+      "condition": "swap40",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 0.98,
+      "correct_index_fraction": 0.98,
+      "mean_bit_errors": 0.28,
+      "exact_fraction_per_bank": [
+        1.0,
+        0.95,
+        1.0,
+        1.0,
+        0.95
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 4
+    },
+    {
+      "dataset": "random128",
+      "condition": "clean",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.1,
+      "mean_bit_errors": 17.76,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 99,
+      "iteration_limit": 99,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "clean",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "clean",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "random128",
+      "condition": "hidden50",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.11,
+      "mean_bit_errors": 17.86,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 95,
+      "iteration_limit": 95,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "hidden50",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "hidden50",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "random128",
+      "condition": "swap20",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.1,
+      "mean_bit_errors": 17.9,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 100,
+      "iteration_limit": 100,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "swap20",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "swap20",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    },
+    {
+      "dataset": "random128",
+      "condition": "swap40",
+      "method": "annealed",
+      "n": 100,
+      "exact_fraction": 0.0,
+      "correct_index_fraction": 0.09,
+      "mean_bit_errors": 18.32,
+      "exact_fraction_per_bank": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "nonconverged": 99,
+      "iteration_limit": 99,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "swap40",
+      "method": "kwta",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": 0,
+      "iteration_limit": 0,
+      "nearest_tied": null
+    },
+    {
+      "dataset": "random128",
+      "condition": "swap40",
+      "method": "nearest",
+      "n": 100,
+      "exact_fraction": 1.0,
+      "correct_index_fraction": 1.0,
+      "mean_bit_errors": 0.0,
+      "exact_fraction_per_bank": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "nonconverged": null,
+      "iteration_limit": null,
+      "nearest_tied": 0
+    }
+  ]
+}

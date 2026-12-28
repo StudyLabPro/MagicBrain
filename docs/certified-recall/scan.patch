@@ -1,0 +1,9 @@
+--- a/magicbrain/native/votes.c
++++ b/magicbrain/native/votes.c
+@@ -148,5 +148,5 @@
+     /* Amortize bound checks over a cache-line-sized group of words.
+        Short rows and full reports take a single uninterrupted pass. */
+-    const Py_ssize_t block = decision_only && stride > 64 ? 64 : stride;
++    const Py_ssize_t block = stride;
+     Py_ssize_t best = PY_SSIZE_T_MAX, winner = 0;
+     int tied = 0;

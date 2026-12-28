@@ -9,7 +9,10 @@
   These results establish that the Hopfield network has bounded
   dynamics: at most 2^n - 1 strict energy decreases are possible.
 -/
-import Mathlib
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Data.Fintype.BigOperators
 import MagicBrainFormal.Glue
 
 open scoped BigOperators Matrix

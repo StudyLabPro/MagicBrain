@@ -1,10 +1,7 @@
 """Pattern Memory: Hopfield-style associative memory with Storkey learning rule.
 
-Stores patterns as attractors in the weight matrix. Each pattern becomes
-a fixed point of the network dynamics.
-
-The Storkey rule provides higher capacity (~0.14N patterns) than the
-classic Hebbian rule (~0.14N / sqrt(log N)).
+Storage and recovery are distinct. Neither fixed points nor a universal
+capacity fraction are guaranteed for correlated sparse codes.
 
 Pipeline:
   1. Convert text tokens to sparse neural patterns
@@ -16,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Callable, NamedTuple, Optional
+from typing import Callable, NamedTuple
 
 import numpy as np
 
@@ -26,6 +23,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class PatternQualityMetrics:
     """Quality metrics for pattern memory."""
+
     avg_recall_fidelity: float
     interference_score: float
     capacity_ratio: float
@@ -33,17 +31,19 @@ class PatternQualityMetrics:
 
 class ImprintResult(NamedTuple):
     """Result of pattern imprinting."""
+
     n_patterns: int
     weight_matrix: np.ndarray  # (N, N) dense weight matrix
-    patterns: np.ndarray       # (M, N) stored patterns
-    capacity_ratio: float      # patterns / theoretical_max
+    patterns: np.ndarray  # (M, N) stored patterns
+    capacity_ratio: float  # patterns / configured limit
 
 
 class RecallResult(NamedTuple):
     """Result of pattern recall."""
+
     recalled_pattern: np.ndarray
-    matched_index: int       # index of closest stored pattern (-1 if none)
-    similarity: float        # cosine similarity to best match
+    matched_index: int  # index of closest stored pattern (-1 if none)
+    similarity: float  # cosine similarity to best match
     iterations: int
     converged: bool
 
@@ -70,6 +70,10 @@ class PatternMemory:
             max_capacity_fraction: Max patterns as fraction of N (safety limit).
             use_act: If True, use ACT-compensated arithmetic for weight updates.
         """
+        if isinstance(N, bool) or not isinstance(N, (int, np.integer)) or N <= 0:
+            raise ValueError("N must be a positive integer")
+        if not 0 < sparsity <= 1 or not 0 < max_capacity_fraction <= 1:
+            raise ValueError("sparsity and max_capacity_fraction must be in (0, 1]")
         self.N = N
         self.sparsity = sparsity
         self.max_patterns = int(N * max_capacity_fraction)
@@ -80,6 +84,7 @@ class PatternMemory:
         self._act = None
         if use_act:
             from magicbrain.integration.act_backend import ACTBackend
+
             self._act = ACTBackend()
 
     def text_to_pattern(
@@ -116,7 +121,7 @@ class PatternMemory:
 
     @property
     def capacity_warning(self) -> bool:
-        """Return True when n_stored exceeds theoretical Storkey capacity (0.14 * N)."""
+        """Legacy load alarm at 14% of N, unrelated to measured recall accuracy."""
         return self.n_stored > 0.14 * self.N
 
     def imprint_pattern(self, pattern: np.ndarray) -> bool:
@@ -135,14 +140,14 @@ class PatternMemory:
         if len(self.patterns) >= self.max_patterns:
             return False
 
-        # Use fast vectorized implementation
+        pattern = self._validate(pattern)
         self._imprint_fast(pattern)
         self.patterns.append(pattern.copy())
 
         if self.capacity_warning:
             logger.warning(
-                "Pattern memory capacity exceeded: %d patterns stored "
-                "(theoretical capacity ~%d for N=%d)",
+                "Pattern memory load warning: %d patterns stored "
+                "(legacy load alarm %d for N=%d)",
                 self.n_stored,
                 self.theoretical_capacity,
                 self.N,
@@ -153,7 +158,7 @@ class PatternMemory:
     def imprint_patterns_batch(
         self,
         patterns: np.ndarray,
-        progress_callback: Optional[Callable[[int, int], None]] = None,
+        progress_callback: Callable[[int, int], None] | None = None,
     ) -> ImprintResult:
         """Imprint multiple patterns efficiently.
 
@@ -167,6 +172,7 @@ class PatternMemory:
         Returns:
             ImprintResult with weight matrix and metadata.
         """
+        patterns = self._validate(patterns, batch=True)
         M = patterns.shape[0]
         n_to_store = min(M, self.max_patterns - self.n_stored)
 
@@ -202,7 +208,7 @@ class PatternMemory:
         total_sim = 0.0
         for pat in self.patterns:
             result = self.recall(pat)
-            total_sim += result.similarity
+            total_sim += _cosine_similarity(result.recalled_pattern, pat)
         avg_fidelity = total_sim / len(self.patterns)
 
         # Interference score: average pairwise cosine similarity of stored patterns
@@ -219,7 +225,7 @@ class PatternMemory:
         else:
             interference = 0.0
 
-        capacity_ratio = self.n_stored / max(1, self.theoretical_capacity)
+        capacity_ratio = self.n_stored / max(1, self.max_patterns)
 
         return PatternQualityMetrics(
             avg_recall_fidelity=avg_fidelity,
@@ -252,16 +258,20 @@ class PatternMemory:
         # Outer product: (p_i - μ)(p_j - μ)
         pp = p @ p.T
 
-        # Storkey correction terms
-        ph = p @ h.T
-        hp = h @ p.T
+        # The field for pair (i, j) must exclude both endpoints.
+        # h_j excludes j by construction (zero diagonal), subtract W_ji p_i.
+        ph = p @ h.T - self.W.T * (p * p)
+        hp = ph.T
 
         if self._act is not None and self._act.available:
             # Compensated subtraction: pp - ph - hp
-            dW_num = self._act.subtract(
-                self._act.subtract(pp.astype(np.float64), ph.astype(np.float64)),
-                hp.astype(np.float64),
-            ) / N
+            dW_num = (
+                self._act.subtract(
+                    self._act.subtract(pp.astype(np.float64), ph.astype(np.float64)),
+                    hp.astype(np.float64),
+                )
+                / N
+            )
             dW = dW_num.astype(np.float32)
         else:
             dW = (pp - ph - hp) / N
@@ -275,7 +285,111 @@ class PatternMemory:
         else:
             self.W += dW.astype(np.float32)
 
+    def _validate(self, values: np.ndarray, *, batch: bool = False) -> np.ndarray:
+        x = np.asarray(values)
+        if x.ndim != (2 if batch else 1) or x.shape[-1] != self.N:
+            raise ValueError(
+                "expected rows of length N"
+                if batch
+                else "expected a vector of length N"
+            )
+        if x.dtype.kind not in "buif" or not np.all((0 <= x) & (x <= 1)):
+            raise ValueError("expected finite activities in [0, 1]")
+        return x.astype(np.float32, copy=False)
+
     def recall(
+        self,
+        cue: np.ndarray,
+        max_iterations: int = 200,
+        tolerance: float | None = None,
+        tau: float | None = None,
+        *,
+        method: str | None = None,
+    ) -> RecallResult:
+        """Recover a fixed-size active set from activities in [0, 1].
+
+        By default use projected k-WTA with strict ascent and a one-swap
+        refinement. A converged state passed the computed swap test. It is
+        not necessarily the target. Explicit legacy temperature or tolerance
+        selects the annealed control unless method is set.
+        """
+        cue = self._validate(cue)
+        if (
+            isinstance(max_iterations, bool)
+            or not isinstance(max_iterations, (int, np.integer))
+            or max_iterations <= 0
+        ):
+            raise ValueError("max_iterations must be a positive integer")
+        if not self.patterns:
+            raise ValueError("cannot recall from an empty memory")
+        tuning = tolerance is not None or tau is not None
+        if method is None:
+            method = "annealed" if tuning else "kwta"
+        if method == "annealed":
+            tolerance = 1e-4 if tolerance is None else tolerance
+            tau = 0.1 if tau is None else tau
+            if not (0 < tolerance < np.inf and 0 < tau < np.inf):
+                raise ValueError("tolerance and tau must be positive and finite")
+            return self._recall_annealed(cue, max_iterations, tolerance, tau)
+        if method != "kwta" or tuning:
+            raise ValueError(
+                "expected kwta without tuning or annealed with optional tolerance and tau"
+            )
+        k = max(1, int(self.N * self.sparsity))
+        center = k / self.N
+
+        def project(field: np.ndarray) -> np.ndarray:
+            x = np.zeros(self.N, dtype=np.float32)
+            x[np.argsort(-field, kind="stable")[:k]] = 1
+            return x
+
+        def evaluate(x: np.ndarray):
+            centered = x - center
+            field = self.W @ centered
+            score = float(centered.astype(np.float64) @ field) / 2
+            if not np.isfinite(score):
+                raise FloatingPointError("nonfinite memory score")
+            return field, score
+
+        field, score = evaluate(cue)
+        state = cue
+        if np.count_nonzero(cue) != k or np.count_nonzero(cue == 1) != k:
+            state = project(field)
+            field, score = evaluate(state)
+
+        converged = False
+        for iteration in range(1, max_iterations + 1):
+            proposal = project(field)
+            if not np.array_equal(proposal, state):
+                next_field, next_score = evaluate(proposal)
+                if next_score > score:
+                    state, field, score = proposal, next_field, next_score
+                    continue
+
+            # A synchronous step can oscillate. For a swap i -> j, the
+            # gain is h_j - h_i - W_ij when W is symmetric and hollow.
+            active = np.flatnonzero(state)
+            idle = np.flatnonzero(state == 0)
+            if not idle.size:
+                converged = True
+                break
+            gains = (field[idle] - field[active, None]) - self.W[np.ix_(active, idle)]
+            i, j = np.unravel_index(gains.argmax(), gains.shape)
+            if gains[i, j] <= 0:
+                converged = True
+                break
+            proposal = state.copy()
+            proposal[active[i]], proposal[idle[j]] = 0, 1
+            next_field, next_score = evaluate(proposal)
+            if next_score <= score:
+                # Finite precision disagrees with the local test. Stop without
+                # claiming a certificate or accepting a plateau cycle.
+                break
+            state, field, score = proposal, next_field, next_score
+
+        return self._match(state.copy(), iteration, converged)
+
+    def _recall_annealed(
         self,
         cue: np.ndarray,
         max_iterations: int = 200,
@@ -316,9 +430,7 @@ class PatternMemory:
             h = self.W @ state
 
             # Tanh activation with annealing temperature
-            new_state = np.tanh(
-                np.clip(h / current_tau, -20, 20)
-            ).astype(np.float32)
+            new_state = np.tanh(np.clip(h / current_tau, -20, 20)).astype(np.float32)
 
             # Less momentum for faster convergence
             state = (0.2 * prev + 0.8 * new_state).astype(np.float32)
@@ -337,7 +449,12 @@ class PatternMemory:
         sparse[idx] = 1.0
         state_binary = sparse
 
-        # Find closest stored pattern
+        return self._match(state_binary, it + 1, delta < tolerance)
+
+    def _match(
+        self, state_binary: np.ndarray, iterations: int, converged: bool
+    ) -> RecallResult:
+        # Read out only after the dynamics has stopped.
         best_idx = -1
         best_sim = -1.0
         for i, pat in enumerate(self.patterns):
@@ -350,8 +467,8 @@ class PatternMemory:
             recalled_pattern=state_binary,
             matched_index=best_idx,
             similarity=best_sim,
-            iterations=it + 1,
-            converged=delta < tolerance if max_iterations > 0 else False,
+            iterations=iterations,
+            converged=converged,
         )
 
     def recall_all_patterns(
@@ -392,13 +509,15 @@ class PatternMemory:
         if rng is None:
             rng = np.random.default_rng(42)
 
+        if step < 1:
+            raise ValueError("step must be positive")
         # Fresh memory for testing
         test_mem = PatternMemory(self.N, self.sparsity, max_capacity_fraction=0.2)
 
         n_active = max(1, int(self.N * self.sparsity))
         results = {}
 
-        for n_patterns in range(step, self.max_patterns + step, step):
+        for n_patterns in range(step, self.max_patterns + 1, step):
             # Generate random patterns
             test_mem.W.fill(0.0)
             test_mem.patterns.clear()
@@ -431,7 +550,7 @@ class PatternMemory:
 
     @property
     def theoretical_capacity(self) -> int:
-        """Theoretical Storkey capacity: ~0.14 * N."""
+        """Legacy 14% alarm retained for compatibility, not a capacity theorem."""
         return int(0.14 * self.N)
 
 

@@ -1,0 +1,10 @@
+{
+  "python": "3.12.14",
+  "machine": "x86_64",
+  "trial_wall_seconds": 6.924408477003453,
+  "cpu_nanoseconds": {
+    "imprint": 9273942,
+    "nearest": 18241686,
+    "recall": 5921760734
+  }
+}

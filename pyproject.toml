@@ -65,6 +65,11 @@ balansis = [
     "balansis>=0.1.0",
 ]
 
+# Discrete recall uses the exact dot product introduced in Balansis 1.2.
+recall = [
+    "balansis>=1.2.0",
+]
+
 # MAGIC SDK for human-AI collaboration
 magic = [
     "studyninja-magic-sdk>=0.1.0",

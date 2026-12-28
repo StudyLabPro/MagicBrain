@@ -1,0 +1,552 @@
+{
+  "calibration_sha256": "0fd9a080b8fc2e44263f85260d97c169346842c441137b341004a731b4bde1cc",
+  "fixed_cutoffs": {
+    "direct": 65,
+    "recall": 65,
+    "speed_mm_s": 227
+  },
+  "rolling_cutoffs": {
+    "17": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 348
+    },
+    "18": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 354
+    },
+    "19": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 355
+    },
+    "20": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 358
+    },
+    "21": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 361
+    },
+    "22": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 352
+    },
+    "23": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 346
+    },
+    "24": {
+      "direct": 65,
+      "recall": 65,
+      "speed_mm_s": 352
+    }
+  },
+  "nonconverged": 0,
+  "fixed": {
+    "-140": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 147,
+          "false": 147,
+          "misses": 877,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 147,
+          "false": 147,
+          "misses": 877,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    },
+    "-40": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 151,
+          "false": 151,
+          "misses": 873,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 151,
+          "false": 151,
+          "misses": 873,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    },
+    "60": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 460,
+          "false": 150,
+          "misses": 564,
+          "errors": 714
+        },
+        "no_rhythm": {
+          "hits": 460,
+          "false": 150,
+          "misses": 564,
+          "errors": 714
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    },
+    "160": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 906,
+          "false": 150,
+          "misses": 118,
+          "errors": 268
+        },
+        "no_rhythm": {
+          "hits": 906,
+          "false": 150,
+          "misses": 118,
+          "errors": 268
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    }
+  },
+  "rolling": {
+    "-140": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 44,
+          "false": 44,
+          "misses": 980,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 44,
+          "false": 44,
+          "misses": 980,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    },
+    "-40": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 53,
+          "false": 53,
+          "misses": 971,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 53,
+          "false": 53,
+          "misses": 971,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    },
+    "60": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 261,
+          "false": 63,
+          "misses": 763,
+          "errors": 826
+        },
+        "no_rhythm": {
+          "hits": 261,
+          "false": 63,
+          "misses": 763,
+          "errors": 826
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    },
+    "160": {
+      "direct": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "recall": {
+        "intact": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_rhythm": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      },
+      "speed_mm_s": {
+        "intact": {
+          "hits": 742,
+          "false": 57,
+          "misses": 282,
+          "errors": 339
+        },
+        "no_rhythm": {
+          "hits": 742,
+          "false": 57,
+          "misses": 282,
+          "errors": 339
+        },
+        "no_speed": {
+          "hits": 0,
+          "false": 0,
+          "misses": 1024,
+          "errors": 1024
+        }
+      }
+    }
+  },
+  "rows_sha256": "11ef3113556a867eab8fc0999be4b055c86c2593dd94bbdaca9c124c7f3b5ae1"
+}
